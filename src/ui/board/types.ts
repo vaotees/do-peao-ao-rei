@@ -46,5 +46,10 @@ export interface BoardViewProps {
   onDragMove: (from: Square, to: Square) => void
   /** Accessible name of the board grid. */
   label?: string
+  /**
+   * Changing this value (for example at each new game) forgets the square the keyboard was on,
+   * so the board's entry point goes back to the selected square or the bottom-left corner.
+   */
+  focusResetKey?: string | number
   className?: string
 }

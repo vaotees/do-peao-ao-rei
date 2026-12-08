@@ -365,6 +365,7 @@ export function BoardView({
   onSquareActivate,
   onDragMove,
   label,
+  focusResetKey,
   className,
 }: BoardViewProps) {
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, '')
@@ -436,8 +437,16 @@ export function BoardView({
     if (movableColor === null || !stillThere || turning) cancelDrag()
   }, [dragging, pieceBySquare, movableColor, turning, cancelDrag])
 
-  // Roving tabindex: exactly one square is in the tab order.
-  const [focusSquare, setFocusSquare] = useState<Square | null>(null)
+  // Roving tabindex: exactly one square is in the tab order. A new focusResetKey (a new game)
+  // forgets the last keyboard square, so the entry point follows the new orientation.
+  const [focusSquareState, setFocusSquare] = useState<Square | null>(null)
+  const [focusKey, setFocusKey] = useState(focusResetKey)
+  let focusSquare = focusSquareState
+  if (focusKey !== focusResetKey) {
+    focusSquare = null
+    setFocusKey(focusResetKey)
+    setFocusSquare(null)
+  }
   const tabSquare: Square = focusSquare ?? selectedSquare ?? (orientation === 'w' ? 'a1' : 'h8')
 
   const focusSquareElement = useCallback((square: Square) => {

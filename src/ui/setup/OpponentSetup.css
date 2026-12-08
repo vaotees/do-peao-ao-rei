@@ -1,0 +1,343 @@
+/*
+ * "Contra quem?" cards. Every option is a label wrapping a visually hidden native radio: the
+ * card shows the state (accent border, tint and a check mark) and the keyboard focus ring.
+ * Works in a dialog (about 18 to 30rem wide) and on a full screen (stage 4).
+ */
+
+.opponent-setup {
+  --setup-surface: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --setup-surface-hover: color-mix(in srgb, var(--color-text) 8%, transparent);
+  --setup-selected-surface: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --setup-selected-border: var(--color-accent);
+  --setup-lift-shadow: 0 10px 28px -14px var(--glow-hint);
+
+  /* The cards adapt to the room the host gives them (a dialog today, a full screen later). */
+  container: opponent-setup / inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  text-align: start;
+}
+
+.setup-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setup-legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  font-stretch: var(--stretch-heading);
+  color: var(--color-text);
+}
+
+.setup-legend--main {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- Option (shared by cards, rows and segments) ---------------------------------------- */
+
+.setup-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--tap-target);
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--setup-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.setup-option:hover {
+  background: var(--setup-surface-hover);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--glass-border));
+}
+
+.setup-option:active {
+  transform: scale(0.985);
+}
+
+.setup-option.is-selected {
+  border-color: var(--setup-selected-border);
+  background: var(--setup-selected-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--setup-selected-border),
+    var(--setup-lift-shadow);
+}
+
+/* The radio itself stays in the page (keyboard, screen readers) but is not drawn. */
+.setup-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.setup-option:has(.setup-input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.setup-visual {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-accent);
+}
+
+.setup-texts {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setup-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-stretch: var(--stretch-heading);
+  line-height: var(--leading-tight);
+}
+
+.setup-text {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* The radio mark: an empty ring, filled with a check when selected (never color alone). The empty
+   ring is what says "this is a choice", so it keeps 3:1 or more on the card in both themes. */
+.setup-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: var(--radius-pill);
+  color: transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.setup-option.is-selected .setup-check {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* ---- "Contra quem?": two big cards ------------------------------------------------------ */
+
+.setup-opponents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--space-2);
+}
+
+.setup-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding-inline-end: calc(var(--space-4) + 22px);
+}
+
+.setup-card .setup-visual {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.setup-card .setup-check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/* Too narrow for two cards side by side (2 x 11.5rem + gap): each card becomes a row, like the
+   personalities, so the stack stays short on phones. */
+@container opponent-setup (width < 23.5rem) {
+  .setup-card {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .setup-card .setup-check {
+    position: static;
+  }
+}
+
+/* Short screens (a phone on its side): the same rows, side by side, save height. */
+@media (max-height: 520px) {
+  .setup-card {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .setup-card .setup-check {
+    position: static;
+  }
+}
+
+/* ---- Personalities: one row each --------------------------------------------------------- */
+
+.setup-personalities {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.setup-row {
+  padding-block: var(--space-3);
+}
+
+/* Signal-meter bars: how strong the computer plays (1 to 3). */
+.setup-strength {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  width: 24px;
+  height: 18px;
+}
+
+.setup-strength > span {
+  width: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.setup-strength > span:nth-child(1) {
+  height: 7px;
+}
+
+.setup-strength > span:nth-child(2) {
+  height: 12px;
+}
+
+.setup-strength > span:nth-child(3) {
+  height: 18px;
+}
+
+.setup-strength > span.is-on {
+  background: var(--color-accent);
+}
+
+/* ---- Color: a three-part segmented choice ------------------------------------------------ */
+
+.setup-colors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.setup-segment {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  text-align: center;
+}
+
+.setup-segment .setup-visual {
+  height: 28px;
+}
+
+.setup-segment .setup-texts {
+  flex: none;
+}
+
+.setup-segment .setup-title {
+  font-size: var(--text-sm);
+}
+
+.setup-segment .setup-check {
+  position: absolute;
+  /* Clear of the segment's rounded corner. */
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 18px;
+  height: 18px;
+}
+
+.setup-segment .setup-check .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* Unselected segments keep only the selected one's mark, so the row stays calm. */
+.setup-segment:not(.is-selected) .setup-check {
+  opacity: 0;
+}
+
+.setup-king {
+  width: 28px;
+  height: 28px;
+}
+
+.setup-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
+/* Phones (400px wide or less): a little tighter, so on a 375 x 812 screen the whole choice, colors
+   included, fits without scrolling even with "A partida atual vai terminar." above it (see
+   NewGameDialog.css). Every option keeps the same height whatever is selected. */
+@media (max-width: 400px) {
+  .opponent-setup {
+    gap: var(--space-3);
+  }
+
+  .setup-card,
+  .setup-row {
+    padding-block: var(--space-2);
+  }
+
+  .setup-segment {
+    padding-block: var(--space-1);
+  }
+
+  .setup-segment .setup-visual {
+    height: 24px;
+  }
+
+  .setup-king {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-option:active {
+    transform: none;
+  }
+}

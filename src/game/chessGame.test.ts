@@ -486,6 +486,9 @@ describe('legal move helpers', () => {
       expect(legalCount).toBeGreaterThan(0)
       expect(player.fen()).toBe(fen)
     },
+    // Exhaustive (hundreds of chess.js move generations): about 0.4 s here, but slow CI
+    // runners or a busy machine can need more than the default 5 s.
+    20_000,
   )
 
   it('an illegal move returns null and changes nothing', () => {

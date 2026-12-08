@@ -1,6 +1,9 @@
 /**
  * Player chip shown above and below the board: avatar, name, whose turn it is (a soft glow, plus
  * text for screen readers), check / result badges, captured pieces and material advantage.
+ * Against the computer it gets a quiet second line: "Computador" under the personality's name,
+ * or what the computer is doing right now ("pensando", with three softly blinking dots; while it
+ * loads, "Preparando o computador" and how much is ready, "45%").
  */
 import { useId } from 'react'
 import { otherColor, type Color, type PieceSymbol } from '../../game/types'
@@ -24,6 +27,12 @@ export interface PlayerChipProps {
   outcome?: PlayerOutcome | null
   /** 'sm' (phones) shows one piece per type with a count; 'md' stacks every piece. */
   size?: 'sm' | 'md'
+  /** Quiet second line under the name ("Computador", or the human's color). */
+  caption?: string
+  /** What this player is doing now ("pensando"): replaces the caption, with animated dots. */
+  activity?: string | null
+  /** A short number after the activity, such as how much of the computer is ready ("45%"). */
+  activityDetail?: string | null
   className?: string
 }
 
@@ -50,6 +59,9 @@ export function PlayerChip({
   advantage,
   outcome = null,
   size = 'md',
+  caption,
+  activity = null,
+  activityDetail = null,
   className,
 }: PlayerChipProps) {
   const nameId = useId()
@@ -70,6 +82,7 @@ export function PlayerChip({
     isTurn && 'is-turn',
     inCheck && !outcome && 'is-check',
     outcome && `is-${outcome}`,
+    (caption || activity) && 'has-caption',
     className,
   ]
     .filter(Boolean)
@@ -81,8 +94,29 @@ export function PlayerChip({
         <PlayerAvatar color={color} />
       </span>
       <div className="player-chip-identity">
-        <span id={nameId} className="player-chip-name">
-          {name}
+        <span className="player-chip-names">
+          <span id={nameId} className="player-chip-name">
+            {name}
+          </span>
+          {activity ? (
+            <span className="player-chip-caption player-chip-activity">
+              <span className="visually-hidden">, </span>
+              {activity}
+              <span className="player-chip-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              {activityDetail && <span className="player-chip-activity-detail"> {activityDetail}</span>}
+            </span>
+          ) : (
+            caption && (
+              <span className="player-chip-caption">
+                <span className="visually-hidden">, </span>
+                {caption}
+              </span>
+            )
+          )}
         </span>
         {isTurn && <span className="visually-hidden">, vez de jogar</span>}
         {isTurn && <span className="player-chip-turn-dot" aria-hidden="true" />}

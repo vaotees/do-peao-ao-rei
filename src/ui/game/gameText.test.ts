@@ -5,12 +5,22 @@ import {
   capturedSummaryPt,
   describeMove,
   describeMoveAction,
+  describeNewGame,
   describeResult,
   describeSelection,
+  describeStatus,
   describeTurn,
+  describeUndo,
+  drawnColorHint,
   listPt,
   pointsPt,
+  turnHint,
+  type Perspective,
 } from './gameText'
+
+/** The human plays White against Calmo, or Black against Afiado. */
+const AS_WHITE: Perspective = { human: 'w', opponentName: 'Calmo' }
+const AS_BLACK: Perspective = { human: 'b', opponentName: 'Afiado' }
 
 /** Plays the moves and returns the record of the last one. */
 function lastRecord(moves: string[], fen?: string): MoveRecord {
@@ -107,6 +117,105 @@ describe('describeResult', () => {
       expect(text.reason).toMatch(/^Empate (por|pela) .+\.$/)
       expect(text.announcement).toBe(text.reason)
     }
+  })
+})
+
+describe('texts against the computer (the human point of view)', () => {
+  it('announces moves as "Você" and by the computer\'s name, in plain words', () => {
+    expect(describeMove(lastRecord(['e4']), AS_WHITE)).toBe('Você jogou o Peão para e4.')
+    expect(describeMove(lastRecord(['e4', 'Nf6']), AS_WHITE)).toBe('O Calmo jogou o Cavalo para f6.')
+    expect(describeMove(lastRecord(['e4', 'd5', 'exd5', 'Qxd5']), AS_BLACK)).toBe(
+      'Você capturou o Peão em d5 com a Dama.',
+    )
+    expect(describeMove(lastRecord(['e4', 'f6', 'Qh5+']), AS_BLACK)).toBe('O Afiado jogou a Dama para h5. Xeque!')
+    expect(describeMove(lastRecord(['f3', 'e5', 'g4', 'Qh4#']), AS_WHITE)).toBe('O Calmo jogou a Dama para h4.')
+    expect(describeMove(lastRecord(['e4', 'd5', 'Bc4', 'dxc4']), AS_WHITE)).toBe(
+      'O Calmo capturou o Bispo em c4 com o Peão.',
+    )
+  })
+
+  it('describes castling, promotion and en passant', () => {
+    expect(describeMove(lastRecord(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O']), AS_WHITE)).toBe(
+      'Você fez o roque pequeno.',
+    )
+    expect(describeMove(lastRecord(['e8=Q'], '8/4P3/8/8/8/8/k7/4K3 w - - 0 1'), AS_BLACK)).toBe(
+      'O Afiado jogou o Peão para e8, que virou Dama.',
+    )
+    expect(describeMove(lastRecord(['exd8=N'], '3r4/4P3/8/8/8/8/k7/4K3 w - - 0 1'), AS_WHITE)).toBe(
+      'Você capturou a Torre em d8 com o Peão, que virou Cavalo.',
+    )
+    expect(describeMove(lastRecord(['e4', 'a6', 'e5', 'd5', 'exd6']), AS_BLACK)).toBe(
+      'O Afiado jogou o Peão para d6 e capturou um Peão en passant.',
+    )
+  })
+
+  it('says who plays now', () => {
+    expect(describeStatus('w', false, AS_WHITE)).toBe('Sua vez')
+    expect(describeStatus('w', true, AS_WHITE)).toBe('Xeque! Sua vez.')
+    expect(describeStatus('b', false, AS_WHITE)).toBe('Vez do Calmo')
+    expect(describeStatus('b', true, AS_WHITE)).toBe('Xeque! Vez do Calmo.')
+    // Two friends: the colors, as in stage 1.
+    expect(describeStatus('b', false)).toBe('Vez das Pretas')
+    expect(describeStatus('w', true)).toBe('Xeque! Vez das Brancas.')
+  })
+
+  it('explains a tap that cannot pick a piece', () => {
+    expect(describeTurn('w', AS_WHITE)).toBe('Essa peça é do computador. Você joga com as Brancas.')
+    expect(describeTurn('w', AS_BLACK)).toBe('Espere um pouquinho: agora é a vez do Afiado.')
+  })
+
+  it('has a short visible hint for the same taps, and for a drawn color', () => {
+    expect(turnHint('w', AS_WHITE)).toEqual(['Essa peça é do computador.', 'Você joga com as Brancas.'])
+    expect(turnHint('w', AS_BLACK)).toEqual(['Espere: o Afiado está pensando.'])
+    expect(turnHint('w', AS_BLACK, true)).toEqual(['Espere: o computador está se preparando.'])
+    expect(turnHint('b')).toEqual(['Agora é a vez das Pretas.'])
+    expect(drawnColorHint('b')).toBe('Sorteio: você joga com as Pretas.')
+  })
+
+  it('announces a new game and an undo', () => {
+    expect(describeNewGame('w')).toBe('Nova partida. As Brancas começam.')
+    expect(describeNewGame('w', AS_WHITE)).toBe('Nova partida contra o Calmo. Você joga com as Brancas e começa.')
+    expect(describeNewGame('w', AS_BLACK)).toBe('Nova partida contra o Afiado. Você joga com as Pretas. O Afiado começa.')
+    // "Sortear" says that the color was drawn.
+    expect(describeNewGame('w', AS_BLACK, true)).toBe(
+      'Nova partida contra o Afiado. Sorteio: você joga com as Pretas. O Afiado começa.',
+    )
+    expect(describeNewGame('w', AS_WHITE, true)).toBe(
+      'Nova partida contra o Calmo. Sorteio: você joga com as Brancas e começa.',
+    )
+    expect(describeUndo(1, 'b')).toBe('Lance desfeito. Vez das Pretas.')
+    expect(describeUndo(1, 'w', AS_WHITE)).toBe('Lance desfeito. Sua vez.')
+    expect(describeUndo(2, 'w', AS_WHITE)).toBe('Seu lance e a resposta do Calmo foram desfeitos. Sua vez.')
+  })
+
+  it('tells the result to the human', () => {
+    expect(describeResult({ winner: 'w', reason: 'checkmate' }, 'b', AS_WHITE)).toEqual({
+      title: 'Você venceu!',
+      reason: 'Xeque-mate: o Rei do Calmo está em xeque e não tem como escapar.',
+      announcement: 'Xeque-mate! Você venceu.',
+    })
+    expect(describeResult({ winner: 'w', reason: 'checkmate' }, 'b', AS_BLACK)).toEqual({
+      title: 'O Afiado venceu desta vez.',
+      reason: 'Xeque-mate: o seu Rei está em xeque e não tem como escapar.',
+      announcement: 'Xeque-mate! O Afiado venceu desta vez.',
+    })
+  })
+
+  it('has a friendly draw text from the human point of view', () => {
+    const humanStalemated = describeResult({ winner: null, reason: 'stalemate' }, 'w', AS_WHITE)
+    expect(humanStalemated.title).toBe('Empate! Boa partida.')
+    expect(humanStalemated.reason).toBe(
+      'Empate por afogamento: você não pode mexer nenhuma peça, mas o seu Rei não está em xeque.',
+    )
+    expect(describeResult({ winner: null, reason: 'stalemate' }, 'b', AS_WHITE).reason).toBe(
+      'Empate por afogamento: o Calmo não pode mexer nenhuma peça, mas o Rei dele não está em xeque.',
+    )
+    const repetition = describeResult({ winner: null, reason: 'threefold-repetition' }, 'w', AS_BLACK)
+    expect(repetition).toEqual({
+      title: 'Empate! Boa partida.',
+      reason: 'Empate por repetição: a mesma posição apareceu três vezes.',
+      announcement: 'Empate por repetição: a mesma posição apareceu três vezes.',
+    })
   })
 })
 

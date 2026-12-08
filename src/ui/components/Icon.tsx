@@ -16,6 +16,10 @@ export type IconName =
   | 'list'
   | 'replay'
   | 'eye'
+  | 'computer'
+  | 'users'
+  | 'dice'
+  | 'check'
 
 const PATHS: Record<IconName, ReactNode> = {
   undo: (
@@ -61,6 +65,33 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  computer: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M8 20h8M12 16v4" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M17.6 14.3A6 6 0 0 1 21 20" />
+    </>
+  ),
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="9" cy="9" r="1.4" />
+        <circle cx="15" cy="9" r="1.4" />
+        <circle cx="12" cy="12" r="1.4" />
+        <circle cx="9" cy="15" r="1.4" />
+        <circle cx="15" cy="15" r="1.4" />
+      </g>
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 }
 
 export interface IconProps {

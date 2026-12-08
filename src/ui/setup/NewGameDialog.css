@@ -1,0 +1,130 @@
+/*
+ * A little wider than the default dialog, so the setup cards breathe on desktop. The panel is a
+ * column: the title and the actions stay put and only the options scroll between them, so
+ * "Começar" is always in view, even on a phone lying on its side.
+ */
+/* Anchored near the top instead of centered: picking "Computador" adds sections, and the dialog
+   then only grows downwards, so the card under the finger does not jump away (a quick second
+   tap would land on another option). The offset centers the tallest version (computer picked,
+   about 50rem with "A partida atual vai terminar.") when the screen has room for it, and is zero
+   when it has not, so short screens keep all their height for the options. The height limit
+   gives back the same offset, so "Começar" always stays in view. */
+.dialog.new-game-dialog {
+  --new-game-fade: var(--space-5);
+  --new-game-top: clamp(0px, 50vh - 25rem, var(--space-7));
+
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  width: min(100%, 34rem);
+  max-height: calc(100% - var(--new-game-top));
+  margin-block-start: var(--new-game-top);
+  padding-top: var(--space-5);
+  overflow: hidden;
+}
+
+.new-game-dialog > :not(.dialog-body) {
+  flex: none;
+}
+
+/* "A partida atual vai terminar.": the one thing to notice before starting. */
+.new-game-dialog .dialog-description {
+  color: var(--color-warning-text);
+  font-weight: var(--weight-medium);
+}
+
+/* Bleeds into the panel's padding so the options' focus ring is never cut by the scroll box. */
+.new-game-dialog .dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.new-game-dialog .dialog-actions {
+  margin-top: var(--space-3);
+}
+
+/* "Cancelar" and "Começar" side by side down to the narrowest phones. */
+.new-game-dialog .dialog-actions > .btn {
+  flex-basis: 7.5rem;
+}
+
+.new-game-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keyboard focus scrolls an option clear of the faded edges. */
+  scroll-padding-block: var(--new-game-fade);
+}
+
+/* More options above or below: the content fades out at that edge. The mask only uses the
+   gradient's opacity; currentColor is simply an opaque color. */
+.new-game-scroll[data-more-above] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, currentColor var(--new-game-fade));
+  mask-image: linear-gradient(to bottom, transparent, currentColor var(--new-game-fade));
+}
+
+.new-game-scroll[data-more-below] {
+  -webkit-mask-image: linear-gradient(to top, transparent, currentColor var(--new-game-fade));
+  mask-image: linear-gradient(to top, transparent, currentColor var(--new-game-fade));
+}
+
+.new-game-scroll[data-more-above][data-more-below] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    currentColor var(--new-game-fade),
+    currentColor calc(100% - var(--new-game-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    currentColor var(--new-game-fade),
+    currentColor calc(100% - var(--new-game-fade)),
+    transparent
+  );
+}
+
+/* Narrow phones: a bit more room for the cards, and less space around the panel and its title,
+   so on a 375 x 812 screen the whole choice, colors included, shows without scrolling even with
+   "A partida atual vai terminar." above it (the options tighten too, see OpponentSetup.css). */
+@media (max-width: 400px) {
+  .dialog.new-game-dialog {
+    padding: var(--space-4);
+  }
+
+  .new-game-dialog .dialog-description {
+    margin-top: var(--space-1);
+  }
+}
+
+/* Short screens (a phone on its side): wider, with a tighter title and footer, so more of the
+   options show at once (the cards turn into rows there, see OpponentSetup.css). */
+@media (max-height: 520px) {
+  .dialog.new-game-dialog {
+    width: min(100%, 46rem);
+    padding-block: var(--space-4);
+  }
+
+  .new-game-dialog .dialog-title {
+    font-size: var(--text-lg);
+  }
+
+  .new-game-dialog .dialog-description {
+    margin-top: var(--space-1);
+  }
+
+  .new-game-dialog .dialog-body {
+    margin-top: var(--space-2);
+  }
+
+  .new-game-dialog .dialog-actions {
+    margin-top: var(--space-2);
+  }
+}

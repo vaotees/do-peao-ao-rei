@@ -100,6 +100,22 @@ describe('BoardView: structure and accessibility', () => {
     expect(tabbable().map((cell) => cell.dataset.square)).toEqual(['g1'])
   })
 
+  it('forgets the keyboard square when focusResetKey changes (a new game as Black)', () => {
+    const { update } = setup({ focusResetKey: 1 })
+    const tabbable = () => screen.getAllByRole('gridcell').filter((cell) => cell.tabIndex === 0)
+    square('a1').focus()
+    fireEvent.keyDown(square('a1'), { key: 'ArrowRight' })
+    expect(tabbable().map((cell) => cell.dataset.square)).toEqual(['b1'])
+
+    // Same game, board turned: the keyboard square is kept.
+    update({ orientation: 'b' })
+    expect(tabbable().map((cell) => cell.dataset.square)).toEqual(['b1'])
+
+    // New game with Black at the bottom: the entry point is Black's bottom-left corner (h8).
+    update({ focusResetKey: 2 })
+    expect(tabbable().map((cell) => cell.dataset.square)).toEqual(['h8'])
+  })
+
   it('moves the focus with the arrow keys, by screen direction', () => {
     const { update } = setup()
     square('e2').focus()

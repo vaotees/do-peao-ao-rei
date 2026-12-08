@@ -2,13 +2,15 @@
  * End-of-game modal: the result, one sentence explaining why, "Jogar de novo" and "Ver
  * tabuleiro" (closes it to review the final position). Stage 4 plugs in more through
  * `extraActions` ("Ver meu resumo") and `children` (celebration, summary teaser).
+ * The emblem celebrates a winner with gold and sparkles, except the computer: when the human
+ * loses, it shows the human's own King in a quiet ring, matching the kind words.
  */
 import { useRef, useState, type ReactNode } from 'react'
 import type { Color, GameResult } from '../../game/types'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { PieceGlyph } from '../pieces/PieceGlyph'
-import { describeResult } from './gameText'
+import { describeResult, type Perspective } from './gameText'
 import './GameOverDialog.css'
 
 export interface GameOverDialogProps {
@@ -16,6 +18,8 @@ export interface GameOverDialogProps {
   result: GameResult | null
   /** Side to move in the final position (explains stalemate). */
   sideToMove: Color
+  /** Against the computer: the texts speak to the human ("Você venceu!"). */
+  perspective?: Perspective | null
   onPlayAgain: () => void
   /** "Ver tabuleiro", Esc or a click outside. */
   onClose: () => void
@@ -29,6 +33,7 @@ export function GameOverDialog({
   open,
   result,
   sideToMove,
+  perspective = null,
   onPlayAgain,
   onClose,
   extraActions,
@@ -36,11 +41,13 @@ export function GameOverDialog({
 }: GameOverDialogProps) {
   const playAgainRef = useRef<HTMLButtonElement>(null)
   // Keep showing the last result while the closing animation plays (the game may reset at once).
-  const [shown, setShown] = useState(result ? { result, sideToMove } : null)
-  if (result && (shown?.result !== result || shown.sideToMove !== sideToMove)) setShown({ result, sideToMove })
+  const [shown, setShown] = useState(result ? { result, sideToMove, perspective } : null)
+  if (result && (shown?.result !== result || shown.sideToMove !== sideToMove || shown.perspective !== perspective)) {
+    setShown({ result, sideToMove, perspective })
+  }
 
   if (!shown) return null
-  const text = describeResult(shown.result, shown.sideToMove)
+  const text = describeResult(shown.result, shown.sideToMove, shown.perspective)
   return (
     <Dialog
       open={open && result !== null}
@@ -49,7 +56,7 @@ export function GameOverDialog({
       eyebrow="Fim de jogo"
       title={text.title}
       description={text.reason}
-      media={<ResultEmblem result={shown.result} />}
+      media={<ResultEmblem result={shown.result} perspective={shown.perspective} />}
       initialFocusRef={playAgainRef}
       actions={
         <>
@@ -70,7 +77,14 @@ export function GameOverDialog({
   )
 }
 
-function ResultEmblem({ result }: { result: GameResult }) {
+function ResultEmblem({ result, perspective }: { result: GameResult; perspective: Perspective | null }) {
+  if (result.winner && perspective && result.winner !== perspective.human) {
+    return (
+      <div className="game-over-emblem game-over-emblem--lost">
+        <PieceGlyph type="k" color={perspective.human} className="game-over-king" />
+      </div>
+    )
+  }
   if (result.winner) {
     return (
       <div className="game-over-emblem game-over-emblem--win">

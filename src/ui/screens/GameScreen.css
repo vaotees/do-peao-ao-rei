@@ -73,6 +73,101 @@
   width: 100%;
 }
 
+/* A short hint over the top edge of the board ("Essa peça é do computador."). It floats above the
+   squares, so nothing moves or resizes; screen readers hear the full sentence instead. */
+.game-hint {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  z-index: var(--z-board-overlay);
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-3));
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-highlight) 75%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-raised) 94%, transparent);
+  box-shadow:
+    0 0 18px -6px var(--glow-warning),
+    var(--shadow-md);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: game-hint-in var(--dur-medium) var(--ease-out) both;
+}
+
+@keyframes game-hint-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(calc(var(--space-2) * -1));
+  }
+}
+
+/* "Está demorando um pouco.": a calm card over the middle of the board while the human waits for
+   the computer to load (the board cannot be played meanwhile). */
+.game-notice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-board-overlay);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(100% - 2 * var(--space-4), 20rem);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-raised) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: game-notice-in var(--dur-medium) var(--ease-out) both;
+}
+
+.game-notice-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.game-notice-text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  text-wrap: balance;
+}
+
+.game-notice-action {
+  margin-top: var(--space-1);
+}
+
+.game-notice-action .icon {
+  color: var(--color-accent);
+}
+
+@keyframes game-notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + var(--space-2)));
+  }
+}
+
 /* A slow breathing light under the board: the board is alive. */
 .game-board::before {
   content: '';
@@ -160,7 +255,25 @@
   color: var(--color-accent);
 }
 
-.game-action:disabled .icon {
+/* "Desfazer" with nothing to take back: aria-disabled instead of disabled, so it keeps the
+   keyboard focus (and screen readers say it is unavailable). It looks and acts disabled. */
+.game-action[aria-disabled='true'],
+.game-control[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.game-action[aria-disabled='true']:active,
+.game-control[aria-disabled='true']:active {
+  transform: none;
+}
+
+.game-action[aria-disabled='true']:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+.game-action[aria-disabled='true'] .icon {
   color: inherit;
 }
 
@@ -320,8 +433,28 @@
   color: var(--color-accent);
 }
 
-.game-control:disabled .icon {
+.game-control[aria-disabled='true']:hover {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+}
+
+.game-control[aria-disabled='true'] .icon {
   color: inherit;
+}
+
+/* "Tentando…" in the error dialog: busy but still focusable; the arrow turns while it tries. */
+.game-retry[aria-busy='true'] {
+  cursor: progress;
+}
+
+.game-retry[aria-busy='true'] .icon {
+  animation: game-retry-turn calc(var(--dur-slow) * 2) linear infinite;
+}
+
+@keyframes game-retry-turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 /* Status line: whose turn (a dot in that side's piece colors), check (a red dot) or the result. */
@@ -459,7 +592,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-board::before {
+  .game-board::before,
+  .game-retry[aria-busy='true'] .icon {
     animation: none;
   }
 }

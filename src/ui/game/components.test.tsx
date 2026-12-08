@@ -84,6 +84,43 @@ describe('PlayerChip', () => {
     expect(errors).not.toHaveBeenCalled()
   })
 
+  it('shows a quiet second line, or what the player is doing now', () => {
+    const { rerender } = render(
+      <PlayerChip color="b" name="Calmo" caption="Computador" isTurn={false} captured={[]} advantage={0} />,
+    )
+    const chip = screen.getByRole('group', { name: 'Calmo' })
+    expect(chip.querySelector('.player-chip-caption')?.textContent).toBe(', Computador')
+    expect(chip.classList.contains('has-caption')).toBe(true)
+
+    rerender(<PlayerChip color="b" name="Calmo" caption="Computador" activity="pensando" isTurn captured={[]} advantage={0} />)
+    const activity = chip.querySelector('.player-chip-activity')!
+    expect(activity.textContent).toBe(', pensando')
+    // The blinking dots are decoration only.
+    expect(activity.querySelector('.player-chip-dots')?.getAttribute('aria-hidden')).toBe('true')
+    expect(chip.textContent).not.toContain('Computador')
+
+    rerender(
+      <PlayerChip
+        color="b"
+        name="Calmo"
+        caption="Computador"
+        activity="Preparando o computador"
+        activityDetail="45%"
+        isTurn
+        captured={[]}
+        advantage={0}
+      />,
+    )
+    expect(chip.querySelector('.player-chip-activity')?.textContent).toBe(', Preparando o computador 45%')
+  })
+
+  it('has no second line by default (two friends)', () => {
+    render(<PlayerChip color="w" name="Brancas" isTurn={false} captured={[]} advantage={0} />)
+    const chip = screen.getByRole('group', { name: 'Brancas' })
+    expect(chip.querySelector('.player-chip-caption')).toBeNull()
+    expect(chip.classList.contains('has-caption')).toBe(false)
+  })
+
   it('shows one piece per type with a count on small chips', () => {
     const { container } = render(
       <PlayerChip color="b" name="Pretas" isTurn={false} captured={['n', 'p', 'p', 'p']} advantage={6} size="sm" />,
@@ -155,6 +192,53 @@ describe('GameOverDialog', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ver tabuleiro' }))
     expect(onPlayAgain).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('speaks to the human against the computer', () => {
+    render(
+      <GameOverDialog
+        open
+        result={{ winner: 'b', reason: 'checkmate' }}
+        sideToMove="w"
+        perspective={{ human: 'w', opponentName: 'Calmo' }}
+        onPlayAgain={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'O Calmo venceu desta vez.' })
+    expect(within(dialog).getByText('Xeque-mate: o seu Rei está em xeque e não tem como escapar.')).toBeTruthy()
+    // A loss is not celebrated: a quiet emblem with the human's own King, no gold winner.
+    expect(dialog.querySelector('.game-over-emblem--lost .piece-glyph--w')).not.toBeNull()
+    expect(dialog.querySelector('.game-over-emblem--win')).toBeNull()
+  })
+
+  it("celebrates the human's win, and either winner between friends", () => {
+    const { unmount } = render(
+      <GameOverDialog
+        open
+        result={{ winner: 'b', reason: 'checkmate' }}
+        sideToMove="w"
+        perspective={{ human: 'b', opponentName: 'Afiado' }}
+        onPlayAgain={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const won = screen.getByRole('dialog', { name: 'Você venceu!' })
+    expect(won.querySelector('.game-over-emblem--win .piece-glyph--b')).not.toBeNull()
+    unmount()
+
+    render(
+      <GameOverDialog
+        open
+        result={{ winner: 'b', reason: 'checkmate' }}
+        sideToMove="w"
+        onPlayAgain={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const friends = screen.getByRole('dialog', { name: 'As Pretas venceram!' })
+    expect(friends.querySelector('.game-over-emblem--win .piece-glyph--b')).not.toBeNull()
+    expect(friends.querySelector('.game-over-emblem--lost')).toBeNull()
   })
 
   it('explains draws and accepts extra actions', () => {

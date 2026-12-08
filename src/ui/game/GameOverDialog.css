@@ -30,6 +30,17 @@
   --emblem-king: 54px;
 }
 
+/* Lost against the computer: the human's own King in a quiet ring that stays still. No gold and
+   no sparkles: the words are kind, and the picture must not celebrate the other side. */
+.game-over-emblem--lost {
+  --emblem-glow: var(--glow-pending);
+  /* Re-declared so it picks up this variant's glow. */
+  --emblem-shadow:
+    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 40px -14px var(--emblem-glow);
+  --emblem-king: 62px;
+  animation: none;
+}
+
 .game-over-king {
   flex: none;
   width: var(--emblem-king);
