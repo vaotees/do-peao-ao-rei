@@ -332,6 +332,23 @@ function tradeReason(facts: MoveFacts, side: Side): string {
     : `Se ${side.who} ${v(side, 'capturar', 'capturarem')} de volta em ${facts.to}, a troca fica equilibrada.`
 }
 
+/**
+ * A capture the opponent answers later, not on the same square: along the engine's line they win
+ * material back (1.e4 e5 2.Nf3 Nf6 3.Nxe5 d6 4.Nf3 Nxe4: the pawn comes back). Only with that
+ * line (`refutation`): without it, the expected loss is a guess from the position alone.
+ */
+function comebackReason(facts: MoveFacts, side: Side): string {
+  const back = facts.expectedMaterialLoss
+  // A line that ends in a mate against you is not a material story, and a promotion's gain (the
+  // new piece minus the Pawn) is not in the first sentence, so a net figure would not add up.
+  if (!facts.refutation || facts.allowsMate || facts.promotion || back < 1) return ''
+  const net = facts.materialGain - back
+  const takes = `Na sequência que o motor calculou, ${side.who} ${v(side, 'recupera', 'recuperam')}`
+  if (net > 0) return `${takes} ${points(back)} depois, e você ainda sai ganhando ${points(net)}.`
+  if (net === 0) return `${takes} esse material depois, mas o motor ainda prefere esse lance.`
+  return `Na sequência que o motor calculou, você perde ${points(back)} depois, mas o motor ainda prefere esse lance.`
+}
+
 /** "Na casa e5, sua Dama fica atacada pelo Cavalo das Pretas em c6, e a defesa não basta. …" */
 function lossReason(facts: MoveFacts, reply: Refutation, side: Side): string {
   const lost = reply.capture!
@@ -692,7 +709,10 @@ export class TemplateExplainer implements Explainer {
       why = `${The(facts.capture.piece)} vale ${points(PIECE_VALUE[facts.capture.piece])}, e o motor não vê como ${them.who} ${v(them, 'recupere', 'recuperem')} esse material logo em seguida.`
     } else if (facts.capture) {
       text = `Dica: ${advice}${facts.check ? ' e dê xeque' : ''}.`
-      why = [`${The(facts.capture.piece)} vale ${points(PIECE_VALUE[facts.capture.piece])}.`, tradeReason(facts, them)]
+      why = [
+        `${The(facts.capture.piece)} vale ${points(PIECE_VALUE[facts.capture.piece])}.`,
+        tradeReason(facts, them) || comebackReason(facts, them),
+      ]
         .filter(Boolean)
         .join(' ')
     } else if (facts.rescued) {

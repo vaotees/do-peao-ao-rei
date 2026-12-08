@@ -881,7 +881,9 @@ export function GameScreen({
       )}
 
       {/* While another screen shows, every dialog, sheet and the curtain leave the page (they are
-          portals: they would cover it), and an unfinished private setup starts over on return. */}
+          portals: they would cover it), and an unfinished private setup starts over on return.
+          One that comes back on return was opened by the other screen's button, gone by the time
+          it closes: each one gives the focus back to a target of this screen (`focusTargets`). */}
       {!hidden && (
         <>
           <BottomSheet
@@ -968,7 +970,12 @@ export function GameScreen({
           )}
 
           {mentorOn && (
-            <WarningDialog key={`warning-${viewer.id}`} warning={view.warning} onResolve={mentorActions.resolveWarning} />
+            <WarningDialog
+              key={`warning-${viewer.id}`}
+              warning={view.warning}
+              onResolve={mentorActions.resolveWarning}
+              finalFocusRef={focusTargets.board}
+            />
           )}
 
           <NewGameDialog
@@ -1019,6 +1026,7 @@ export function GameScreen({
             color={selection.pendingPromotion?.color ?? turn}
             onChoose={selection.choosePromotion}
             onCancel={selection.cancelPromotion}
+            finalFocusRef={focusTargets.board}
           />
 
           <Confetti active={celebrating} onDone={() => setCelebrating(false)} />
@@ -1030,6 +1038,7 @@ export function GameScreen({
             perspective={perspective}
             onPlayAgain={playAgain}
             onClose={gameOver.dismiss}
+            finalFocusRef={focusTargets.board}
             extraActions={
               <button type="button" className="btn" onClick={openSummary}>
                 <MentorIcon name="star" />

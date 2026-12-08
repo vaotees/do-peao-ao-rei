@@ -313,6 +313,49 @@ describe('TemplateExplainer.hint', () => {
     expect(msg.text).toBe('Dica: capture o Cavalo em e5 com seu Peão, sem perder nada em troca.')
   })
 
+  it('says when the engine expects the captured material to come back later', () => {
+    // 1.e4 e5 2.Nf3 Nf6: 3.Nxe5 wins a pawn, but 3...d6 4.Nf3 Nxe4 takes one back.
+    const petrov = 'rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
+    const facts = analyzeMove(petrov, 'Nxe5', {
+      bestScore: { kind: 'cp', value: 30 },
+      moveScore: { kind: 'cp', value: 30 },
+      pv: ['f3e5', 'd7d6', 'e5f3', 'f6e4'],
+    })
+    const msg = explainer.hintNow(facts)
+    expect(msg.text).toBe('Dica: capture o Peão em e5 com seu Cavalo.')
+    expect(msg.why).toBe(
+      'O Peão vale 1 ponto. Na sequência que o motor calculou, as Pretas recuperam esse material depois, mas o motor ainda prefere esse lance.',
+    )
+    // Without the engine's line there is no sequence to talk about.
+    const lineless = analyzeMove(petrov, 'Nxe5', { bestScore: { kind: 'cp', value: 30 }, moveScore: { kind: 'cp', value: 30 }, pv: ['f3e5'] })
+    expect(explainer.hintNow(lineless).why).toBe('O Peão vale 1 ponto.')
+    // A line that ends in a mate against you is no material story: Qxe1 is forced, then Qxg2#.
+    const mated = analyzeMove('6k1/8/8/4Q3/6q1/7p/6PP/4r2K w - - 0 1', 'Qxe1', {
+      bestScore: { kind: 'mate', moves: -1 },
+      moveScore: { kind: 'mate', moves: -1 },
+      pv: ['e5e1', 'g4g2'],
+    })
+    expect(explainer.hintNow(mated).why).toBe('A Torre vale 5 pontos.')
+    // A capture that promotes: its gain is more than the captured piece, so no net figure.
+    const promotes = analyzeMove('3r4/1k2P3/8/2n3K1/8/8/8/8 w - - 0 1', 'e7d8q', {
+      bestScore: { kind: 'cp', value: 0 },
+      moveScore: { kind: 'cp', value: 0 },
+      pv: ['e7d8q', 'c5e6', 'g5f5', 'e6d8', 'f5e5'],
+    })
+    expect(explainer.hintNow(promotes).why).toBe('A Torre vale 5 pontos.')
+    // Against the computer, with its name: a pawn comes back for the Knight, you still come out ahead.
+    const knight = analyzeMove('4k3/8/8/3nb3/8/8/1P6/3QK3 w - - 0 1', 'Qxd5', {
+      bestScore: { kind: 'cp', value: 250 },
+      moveScore: { kind: 'cp', value: 250 },
+      pv: ['d1d5', 'e5b2', 'e1e2'],
+    })
+    const calmo = explainer.hintNow(knight, { opponentName: 'Calmo' })
+    expect(calmo.text).toBe('Dica: capture o Cavalo em d5 com sua Dama.')
+    expect(calmo.why).toBe(
+      'O Cavalo vale 3 pontos. Na sequência que o motor calculou, o Calmo recupera 1 ponto depois, e você ainda sai ganhando 2 pontos.',
+    )
+  })
+
   it('says the mate the hinted move threatens', () => {
     const facts = analyzeMove(BEFORE_BC4, 'f1c4', {
       bestScore: { kind: 'cp', value: 60 },

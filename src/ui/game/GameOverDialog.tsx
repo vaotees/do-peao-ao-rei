@@ -5,7 +5,7 @@
  * The emblem celebrates a winner with gold and sparkles, except the computer: when the human
  * loses, it shows the human's own King in a quiet ring, matching the kind words.
  */
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Color, GameResult } from '../../game/types'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
@@ -27,6 +27,8 @@ export interface GameOverDialogProps {
   extraActions?: ReactNode
   /** Extra content under the reason. */
   children?: ReactNode
+  /** Where the focus goes when it closes (default: the element focused before it opened). */
+  finalFocusRef?: RefObject<HTMLElement | null>
 }
 
 export function GameOverDialog({
@@ -38,6 +40,7 @@ export function GameOverDialog({
   onClose,
   extraActions,
   children,
+  finalFocusRef,
 }: GameOverDialogProps) {
   const playAgainRef = useRef<HTMLButtonElement>(null)
   // Keep showing the last result while the closing animation plays (the game may reset at once).
@@ -58,6 +61,7 @@ export function GameOverDialog({
       description={text.reason}
       media={<ResultEmblem result={shown.result} perspective={shown.perspective} />}
       initialFocusRef={playAgainRef}
+      finalFocusRef={finalFocusRef}
       actions={
         <>
           <button ref={playAgainRef} type="button" className="btn btn-primary" onClick={onPlayAgain}>

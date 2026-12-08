@@ -17,9 +17,10 @@ describe('useSoundPreference', () => {
   it('unlocks audio only on the gestures that let it start: a finger unlocks it when it lifts', () => {
     const unlock = vi.spyOn(sounds, 'unlock').mockImplementation(() => {})
     render(<App />)
-    // A finger touching down, or Esc: audio created now could not start.
+    // A finger touching down, Esc, or a modifier key alone: audio created now could not start.
     fireEvent.pointerDown(window, { pointerType: 'touch' })
     fireEvent.keyDown(window, { key: 'Escape' })
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'NumLock']) fireEvent.keyDown(window, { key })
     expect(unlock).not.toHaveBeenCalled()
 
     fireEvent.pointerUp(window, { pointerType: 'touch' })

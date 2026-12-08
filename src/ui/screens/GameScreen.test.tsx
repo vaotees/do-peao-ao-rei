@@ -18,7 +18,7 @@ import { DRAWN_HINT_MS, GameScreen, HINT_MS, RETRY_FEEDBACK_MS, SHORT_LAYOUT_QUE
 // Games through the screen take several times longer when the full suite runs in parallel on a
 // busy machine. Above 5 s one test timing out would leave its act() pending and break every test
 // after it in this file (as GameScreen.mentor.test.tsx).
-vi.setConfig({ testTimeout: 20_000 })
+vi.setConfig({ testTimeout: 60_000 })
 
 // The real board has its own tests. This stand-in only exposes the BoardView contract:
 // one button per square (labelled with its piece) wired to onSquareActivate, and one tabbable
@@ -1081,5 +1081,27 @@ describe('GameScreen kept alive while another screen shows (hidden)', () => {
     expect(document.activeElement).toBe(queen)
     fireEvent.click(queen)
     expect(pieceOn('e8')).toBe('wq')
+  })
+
+  it('a promotion choice that came back gives the focus to the board when it closes (what opened it is gone)', async () => {
+    const ui = (hidden: boolean) => <GameScreen initialFen={PROMOTION_FEN} privateSetupDone={{ curtain: false }} hidden={hidden} />
+    const { rerender } = render(ui(false))
+    play(['e7', 'e8'])
+    expect(screen.getByRole('dialog', { name: 'Seu Peão chegou ao outro lado!' })).toBeTruthy()
+
+    // Another screen shows, then the game again: that screen's button had the focus, and the
+    // screen leaves the page right after.
+    rerender(ui(true))
+    await wait(500)
+    const otherScreenButton = document.body.appendChild(document.createElement('button'))
+    otherScreenButton.focus()
+    rerender(ui(false))
+    await wait(10)
+    otherScreenButton.remove()
+
+    const picker = screen.getByRole('dialog', { name: 'Seu Peão chegou ao outro lado!' })
+    fireEvent.click(within(picker).getByRole('button', { name: /Dama/ }))
+    expect(pieceOn('e8')).toBe('wq')
+    expect(document.activeElement).toBe(boardEntry())
   })
 })

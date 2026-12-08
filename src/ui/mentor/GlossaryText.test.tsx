@@ -12,6 +12,8 @@ afterEach(() => {
 const bubble = () => document.querySelector<HTMLElement>('.glossary-bubble')
 const description = (button: HTMLElement) =>
   document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
+/** A measured box (jsdom lays nothing out). */
+const box = (top: number, height: number) => DOMRect.fromRect({ x: 0, y: top, width: 300, height })
 
 function renderSentence() {
   render(
@@ -111,6 +113,52 @@ describe('GlossaryText', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('hides its bubble while the term is scrolled out of its page, and shows it again with the term', async () => {
+    render(
+      <div data-testid="page" style={{ overflowY: 'auto' }}>
+        <p>
+          <GlossaryText text="Fazer o roque cedo costuma deixá-lo seguro." terms={['roque']} />
+        </p>
+      </div>,
+    )
+    // The page scrolls under the top bar: its visible part starts 60 px down.
+    vi.spyOn(screen.getByTestId('page'), 'getBoundingClientRect').mockReturnValue(box(60, 700))
+    const castling = screen.getByRole('button', { name: 'roque' })
+    let termTop = 300
+    vi.spyOn(castling, 'getBoundingClientRect').mockImplementation(() => box(termTop, 20))
+    fireEvent.click(castling)
+    expect(bubble()?.dataset.placed).toBe('true')
+
+    // Scrolled up past the top of the page: the bubble would point at nothing, so it hides.
+    termTop = 20
+    fireEvent.scroll(screen.getByTestId('page'))
+    await waitFor(() => expect(bubble()?.dataset.placed).toBe('false'))
+    // Still open: it comes back with its term.
+    termTop = 280
+    fireEvent.scroll(screen.getByTestId('page'))
+    await waitFor(() => expect(bubble()?.dataset.placed).toBe('true'))
+    expect(castling.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('measures again when an entrance animation around its term ends (the term moved with it)', async () => {
+    const { container } = render(
+      <div className="card">
+        <p>
+          <GlossaryText text="Fazer o roque cedo costuma deixá-lo seguro." terms={['roque']} />
+        </p>
+      </div>,
+    )
+    const castling = screen.getByRole('button', { name: 'roque' })
+    let termTop = 300
+    vi.spyOn(castling, 'getBoundingClientRect').mockImplementation(() => box(termTop, 20))
+    fireEvent.click(castling)
+    const before = bubble()?.style.top
+    // The card ends its entrance 8 px higher, with no scroll or resize.
+    termTop = 292
+    fireEvent.animationEnd(container.querySelector('.card') as HTMLElement)
+    await waitFor(() => expect(bubble()?.style.top).not.toBe(before))
   })
 
   it('shows while the mouse hovers the term, with a short grace period', () => {

@@ -23,10 +23,10 @@ import { mockMatchMedia, visibleText } from '../mentor/testing'
 import { GameScreen } from './GameScreen'
 import { CURTAIN_CHOICE_KEY } from './useHotSeat'
 
-// Whole games through the screen: about a second each alone, several times that when the full
-// suite runs in parallel. Above 5 s one test timing out would leave its act() pending and break
-// every test after it in this file.
-vi.setConfig({ testTimeout: 20_000 })
+// Whole games through the screen: a few seconds each alone, several times that when the full
+// suite runs in parallel on a busy machine (the first one went past 20 s once). Above 5 s one
+// test timing out would leave its act() pending and break every test after it in this file.
+vi.setConfig({ testTimeout: 60_000 })
 
 // The real board has its own tests. This stand-in exposes the BoardView contract, the mentor's
 // overlays included: data-halo and data-ring on the squares, one [data-arrow] per arrow.

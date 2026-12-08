@@ -5,7 +5,7 @@
  * assim". Esc and a tap outside mean "Escolher outro lance".
  * Exists only while there is a pending warning (the viewer's "Avisos" feature is on).
  */
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import type { PendingWarning } from '../../mentor/types'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
@@ -21,9 +21,11 @@ export interface WarningDialogProps {
   warning: PendingWarning | null
   /** true = "Jogar mesmo assim"; false = "Escolher outro lance" (also Esc and a tap outside). */
   onResolve: (playAnyway: boolean) => void
+  /** Where the focus goes when it closes (default: the element focused before it opened). */
+  finalFocusRef?: RefObject<HTMLElement | null>
 }
 
-export function WarningDialog({ warning, onResolve }: WarningDialogProps) {
+export function WarningDialog({ warning, onResolve, finalFocusRef }: WarningDialogProps) {
   const chooseAnotherRef = useRef<HTMLButtonElement>(null)
   const whyId = useId()
   // Keep the last warning on screen while the closing animation plays.
@@ -64,6 +66,7 @@ export function WarningDialog({ warning, onResolve }: WarningDialogProps) {
         </span>
       }
       initialFocusRef={chooseAnotherRef}
+      finalFocusRef={finalFocusRef}
       actions={
         <>
           <button ref={chooseAnotherRef} type="button" className="btn btn-primary" onClick={() => resolve(false)}>

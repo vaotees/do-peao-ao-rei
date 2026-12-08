@@ -21,7 +21,7 @@ import { GameScreen } from './GameScreen'
 
 // Whole games through the screen; slower when the full suite runs in parallel (see
 // GameScreen.test.tsx).
-vi.setConfig({ testTimeout: 20_000 })
+vi.setConfig({ testTimeout: 60_000 })
 
 // The real board has its own tests (the slow motion itself is CSS). This stand-in exposes the
 // contract: one button per square and whether the board shows a checkmate.
@@ -30,7 +30,12 @@ vi.mock('../board/BoardView', () => ({
     const squares: string[] = []
     for (let rank = 8; rank >= 1; rank--) for (const file of 'abcdefgh') squares.push(`${file}${rank}`)
     return (
-      <div role="grid" aria-label={props.label} data-checkmate={props.checkmate ? 'true' : undefined}>
+      <div
+        role="grid"
+        aria-label={props.label}
+        className={props.className}
+        data-checkmate={props.checkmate ? 'true' : undefined}
+      >
         {squares.map((square) => {
           const piece = props.pieces.find((p) => p.square === square)
           return (
@@ -369,5 +374,42 @@ describe("The winner's confetti", () => {
     await wait(10)
     expect(screen.getByRole('dialog', { name: 'Você venceu!' })).toBeTruthy()
     expect(confetti()).toBeNull()
+  })
+})
+
+describe('Focus after the end-of-game dialog', () => {
+  it('goes back to the board when the dialog came back with the game (what opened it is gone)', async () => {
+    const ui = (hidden = false) => <GameScreen config={FRIENDS} privateSetupDone={{ curtain: false }} hidden={hidden} />
+    const { rerender } = render(ui())
+    play(['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4'])
+    act(() => vi.advanceTimersByTime(mateFinaleMs() + 50))
+    expect(endDialog()).not.toBeNull()
+
+    // Another screen shows, then the game again: that screen's button had the focus, and the
+    // screen leaves the page right after.
+    rerender(ui(true))
+    await wait(500)
+    const otherScreenButton = document.body.appendChild(document.createElement('button'))
+    otherScreenButton.focus()
+    rerender(ui())
+    await wait(10)
+    otherScreenButton.remove()
+
+    fireEvent.click(within(endDialog()!).getByRole('button', { name: 'Ver tabuleiro' }))
+    expect(document.activeElement).toBe(document.querySelector('.game-board-view [role="gridcell"][tabindex="0"]'))
+    expect(document.activeElement).not.toBeNull()
+  })
+
+  it('goes back into the Menu when the dialog opened over it (the board behind it is still inert)', () => {
+    render(<GameScreen config={FRIENDS} privateSetupDone={{ curtain: false }} />)
+    play(['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4'])
+    // The Menu opens during the mate's slow motion; the end of the game then opens over it.
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    act(() => vi.advanceTimersByTime(mateFinaleMs() + 50))
+    expect(endDialog()).not.toBeNull()
+
+    fireEvent.click(within(endDialog()!).getByRole('button', { name: 'Ver tabuleiro' }))
+    expect(menu.contains(document.activeElement)).toBe(true)
   })
 })

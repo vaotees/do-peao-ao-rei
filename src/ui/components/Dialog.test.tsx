@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BottomSheet } from './BottomSheet'
 import { Dialog } from './Dialog'
@@ -114,6 +114,29 @@ describe('Dialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar o primeiro' }))
     expect(container.hasAttribute('inert')).toBe(false)
+  })
+
+  it('returns focus to the opener when the final focus target has left the page', () => {
+    vi.useFakeTimers()
+    const gone = document.createElement('button')
+    function GoneTarget() {
+      const [open, setOpen] = useState(false)
+      const finalFocusRef = useRef<HTMLElement | null>(gone)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir
+          </button>
+          <Dialog open={open} onClose={() => setOpen(false)} title="Título" finalFocusRef={finalFocusRef} />
+        </>
+      )
+    }
+    render(<GoneTarget />)
+    const opener = screen.getByRole('button', { name: 'Abrir' })
+    opener.focus()
+    fireEvent.click(opener)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(document.activeElement).toBe(opener)
   })
 
   it('ignores Esc when it is not dismissible', () => {

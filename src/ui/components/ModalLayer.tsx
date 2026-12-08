@@ -135,8 +135,12 @@ function ModalLayerContent({
   )
 }
 
-/** Returns focus to `ref` (read at close time) or to the element focused before opening. */
+/**
+ * Returns focus to `ref` (read at close time) or to the element focused before opening, whichever
+ * can take it first: still on the page and not inert (a modal still open underneath keeps the
+ * page inert, and browsers ignore focus() on an inert element).
+ */
 function focusAfterClose(ref: RefObject<HTMLElement | null> | undefined, fallback: HTMLElement | null) {
-  const target = ref?.current ?? fallback
-  if (target?.isConnected) target.focus({ preventScroll: true })
+  const target = [ref?.current, fallback].find((element) => element?.isConnected && !element.closest('[inert]'))
+  target?.focus({ preventScroll: true })
 }

@@ -2,7 +2,7 @@
  * Promotion choice: Dama, Torre, Bispo or Cavalo in the mover's color, with their point values.
  * Keyboard: arrows move between pieces, Enter/Space chooses, Esc (or "Cancelar") cancels.
  */
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { PIECE_NAME_PT, PIECE_VALUE } from '../../game/pieceInfo'
 import type { Color } from '../../game/types'
 import { Dialog } from '../components/Dialog'
@@ -17,12 +17,14 @@ export interface PromotionPickerProps {
   color: Color
   onChoose: (piece: PromotionPiece) => void
   onCancel: () => void
+  /** Where the focus goes when it closes (default: the element focused before it opened). */
+  finalFocusRef?: RefObject<HTMLElement | null>
 }
 
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown'])
 const PREVIOUS_KEYS = new Set(['ArrowLeft', 'ArrowUp'])
 
-export function PromotionPicker({ open, color, onChoose, onCancel }: PromotionPickerProps) {
+export function PromotionPicker({ open, color, onChoose, onCancel, finalFocusRef }: PromotionPickerProps) {
   const firstChoiceRef = useRef<HTMLButtonElement>(null)
   // Keep the last color while the closing animation plays (the turn changes right after the move).
   const [shownColor, setShownColor] = useState(color)
@@ -50,6 +52,7 @@ export function PromotionPicker({ open, color, onChoose, onCancel }: PromotionPi
       // Facts only (names and points): advice belongs to the mentor, which each player may turn off.
       description="Escolha a peça que ele vai virar."
       initialFocusRef={firstChoiceRef}
+      finalFocusRef={finalFocusRef}
       actions={
         <button type="button" className="btn btn-ghost" onClick={onCancel}>
           Cancelar

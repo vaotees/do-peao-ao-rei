@@ -17,13 +17,36 @@ import { sounds } from './sounds'
 const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
 
 /**
- * Whether the browser lets audio start from this event. A finger's (or a pen's) pointerdown and
- * the Esc key give no permission: audio created then could not start (the browser only logs a
- * warning), so the finger's pointerup unlocks it instead.
+ * Keys that give no permission to start audio: Esc, and a modifier pressed alone (the UI Events
+ * modifier keys, the legacy Hyper and Super included).
+ */
+const NO_PERMISSION_KEYS = new Set([
+  'Escape',
+  'Alt',
+  'AltGraph',
+  'CapsLock',
+  'Control',
+  'Fn',
+  'FnLock',
+  'Hyper',
+  'Meta',
+  'NumLock',
+  'ScrollLock',
+  'Shift',
+  'Super',
+  'Symbol',
+  'SymbolLock',
+])
+
+/**
+ * Whether the browser lets audio start from this event. A finger's (or a pen's) pointerdown, the
+ * Esc key and a modifier key alone (Shift, Ctrl, Alt, Cmd) give no permission: audio created then
+ * could not start (the browser only logs a warning), so the finger's pointerup, or the next key,
+ * unlocks it instead.
  */
 function grantsAudio(event: Event): boolean {
   if (event.type === 'pointerdown') return (event as PointerEvent).pointerType === 'mouse'
-  if (event.type === 'keydown') return (event as KeyboardEvent).key !== 'Escape'
+  if (event.type === 'keydown') return !NO_PERMISSION_KEYS.has((event as KeyboardEvent).key)
   return true
 }
 

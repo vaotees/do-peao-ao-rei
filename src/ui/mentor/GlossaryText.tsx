@@ -8,8 +8,8 @@
  *   away closes it too.
  * - The bubble lives in a portal on <body> with fixed positioning, so no scrolling card or
  *   dialog clips it. Its z-index sits above dialogs and below the hot-seat curtain. While its
- *   term is out of sight (its screen hidden, as the game is while another screen shows), the
- *   bubble hides too, and comes back with the term.
+ *   term is out of sight (its screen hidden, as the game is while another screen shows, or
+ *   scrolled out of its page or card), the bubble hides too, and comes back with the term.
  *
  * GlossaryText and GlossarySegments render inline content: wrap them in a <p> (or similar).
  * Each definition sits in a [hidden] span next to its term, so the paragraph's textContent
@@ -210,6 +210,36 @@ function isShown(element: Element): boolean {
   return typeof element.checkVisibility === 'function' ? element.checkVisibility() : true
 }
 
+/** `overflow` values that clip what goes past the box. */
+const CLIPS = new Set(['auto', 'scroll', 'hidden', 'clip'])
+
+/**
+ * Whether the element is inside the visible part of the viewport and of every box that clips it
+ * (a scrolling page or card): scrolled out of it, its bubble would point at nothing.
+ */
+function isInSight(element: Element): boolean {
+  const box = element.getBoundingClientRect()
+  let top = 0
+  let left = 0
+  let bottom = window.innerHeight
+  let right = window.innerWidth
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(parent)
+    if (!CLIPS.has(overflowX) && !CLIPS.has(overflowY)) continue
+    const clip = parent.getBoundingClientRect()
+    top = Math.max(top, clip.top)
+    left = Math.max(left, clip.left)
+    bottom = Math.min(bottom, clip.bottom)
+    right = Math.min(right, clip.right)
+  }
+  return box.bottom >= top && box.top <= bottom && box.right >= left && box.left <= right
+}
+
+function samePlacement(a: BubblePlacement | null, b: BubblePlacement | null): boolean {
+  if (!a || !b) return a === b
+  return a.left === b.left && a.top === b.top && a.side === b.side && a.arrowLeft === b.arrowLeft
+}
+
 /** The visual bubble (the definition reaches assistive tech through aria-describedby). */
 function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointerLeave, onClick }: GlossaryBubbleProps) {
   const [placement, setPlacement] = useState<BubblePlacement | null>(null)
@@ -219,21 +249,21 @@ function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointer
       const anchor = anchorRef.current
       const bubble = bubbleRef.current
       if (!anchor || !bubble) return
-      // Its term went out of sight with its screen (the game, while another screen shows): the
-      // bubble waits unplaced, so hidden, and comes back with the term.
-      if (!isShown(anchor)) {
+      // Its term went out of sight, with its screen (the game, while another screen shows) or
+      // scrolled out of its page or card: the bubble waits unplaced, so hidden, and comes back
+      // with the term.
+      if (!isShown(anchor) || !isInSight(anchor)) {
         setPlacement(null)
         return
       }
       const a = anchor.getBoundingClientRect()
       const b = bubble.getBoundingClientRect()
-      setPlacement(
-        placeBubble(
-          { left: a.left, top: a.top, width: a.width, height: a.height },
-          { width: b.width, height: b.height },
-          { width: window.innerWidth, height: window.innerHeight },
-        ),
+      const next = placeBubble(
+        { left: a.left, top: a.top, width: a.width, height: a.height },
+        { width: b.width, height: b.height },
+        { width: window.innerWidth, height: window.innerHeight },
       )
+      setPlacement((previous) => (samePlacement(previous, next) ? previous : next))
     }
     update()
     let frame = 0
@@ -243,6 +273,10 @@ function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointer
     }
     window.addEventListener('scroll', schedule, true)
     window.addEventListener('resize', schedule)
+    // The term can also move with no scroll or resize: its card plays its entrance again when the
+    // game shows again. Measure once more when that ends.
+    document.addEventListener('animationend', schedule, true)
+    document.addEventListener('transitionend', schedule, true)
     // The term's box changes, or vanishes with its screen: then the bubble hides at once, before
     // the screen that replaces it paints.
     const observer =
@@ -258,6 +292,8 @@ function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointer
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
+      document.removeEventListener('animationend', schedule, true)
+      document.removeEventListener('transitionend', schedule, true)
       observer?.disconnect()
     }
   }, [anchorRef, bubbleRef])
