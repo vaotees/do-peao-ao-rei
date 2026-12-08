@@ -1,0 +1,43 @@
+.icon-btn {
+  flex-shrink: 0;
+}
+
+.icon-btn .icon {
+  flex-shrink: 0;
+}
+
+.icon-btn--inline {
+  padding-inline: var(--space-4) var(--space-5);
+}
+
+.icon-btn--stacked {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+}
+
+/* Narrow bars (320px phones): a long label ("Jogar de novo") wraps onto two lines instead of
+   spilling out. */
+.icon-btn--stacked .icon-btn-label {
+  line-height: var(--leading-tight);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* A disabled button never reacts to hover. */
+.icon-btn:disabled:hover {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+}
+
+.icon-btn.btn-ghost:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+}

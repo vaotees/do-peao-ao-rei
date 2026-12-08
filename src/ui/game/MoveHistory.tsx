@@ -1,0 +1,146 @@
+/**
+ * Collapsible move list in Portuguese notation (R, D, T, B, C; pawns without a letter).
+ * It shows the moves and nothing else: no annotations, icons or marks of any kind (private
+ * mentor help must never leak here). The latest move is highlighted and kept in view.
+ * A fixed notation key (the same for everyone) closes the card.
+ */
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { toNotationRows } from '../../game/notation'
+import { COLOR_NAME_PT } from '../../game/pieceInfo'
+import type { Color, MoveRecord } from '../../game/types'
+import { Icon } from '../components/Icon'
+import { prefersReducedMotion } from '../components/useMediaQuery'
+import './MoveHistory.css'
+
+/** Notation key: the letters used on screen (pawn moves have no letter). */
+const LEGEND: readonly (readonly [string, string])[] = [
+  ['R', 'Rei'],
+  ['D', 'Dama'],
+  ['T', 'Torre'],
+  ['B', 'Bispo'],
+  ['C', 'Cavalo'],
+  ['', 'Peão: sem letra'],
+]
+
+export interface MoveHistoryProps {
+  history: readonly MoveRecord[]
+  /** Side to move; before the first move it is the side that starts (told in the empty state). */
+  sideToMove?: Color
+  /** Expanded on desktop, collapsed on phones. */
+  defaultExpanded?: boolean
+  /** Level of the heading that wraps the toggle button. */
+  headingLevel?: 2 | 3
+  className?: string
+}
+
+export function MoveHistory({
+  history,
+  sideToMove,
+  defaultExpanded = true,
+  headingLevel = 2,
+  className,
+}: MoveHistoryProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded)
+  const bodyId = useId()
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const rows = useMemo(() => toNotationRows(history), [history])
+  const latestPly = history.length
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
+
+  // Keep the latest move in view (scrolls the list only, never the page).
+  useLayoutEffect(() => {
+    const box = scrollRef.current
+    if (!expanded || !box || latestPly === 0) return
+    const top = box.scrollHeight
+    if (typeof box.scrollTo === 'function') {
+      box.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    } else {
+      box.scrollTop = top
+    }
+  }, [latestPly, expanded])
+
+  const cell = (entry: { ply: number; san: string } | undefined) => {
+    if (!entry) return <td className="history-move history-move--empty" />
+    const isLatest = entry.ply === latestPly
+    return (
+      <td className={isLatest ? 'history-move is-latest' : 'history-move'} aria-current={isLatest ? 'true' : undefined}>
+        {entry.san}
+      </td>
+    )
+  }
+
+  return (
+    <section className={className ? `history ${className}` : 'history'} data-expanded={expanded}>
+      <Heading className="history-heading">
+        <button
+          type="button"
+          className="history-toggle"
+          aria-expanded={expanded}
+          aria-controls={bodyId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <Icon name="list" className="history-icon" />
+          <span className="history-title">Lances</span>{' '}
+          <span className="history-count">{history.length}</span>
+          <Icon name="chevron-down" className="history-chevron" />
+        </button>
+      </Heading>
+      <div id={bodyId} className="history-body" hidden={!expanded}>
+        {rows.length === 0 ? (
+          <p className="history-empty">
+            Nenhum lance ainda.{sideToMove && ` As ${COLOR_NAME_PT[sideToMove]} começam.`}
+          </p>
+        ) : (
+          <>
+            <div className="history-columns" aria-hidden="true">
+              <span />
+              <span>Brancas</span>
+              <span>Pretas</span>
+            </div>
+            <div ref={scrollRef} className="history-scroll">
+              <table className="history-table">
+                <caption className="visually-hidden">Lances da partida</caption>
+                <colgroup>
+                  <col className="history-col-number" />
+                  <col />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" className="visually-hidden">
+                      Número
+                    </th>
+                    <th scope="col" className="visually-hidden">
+                      Brancas
+                    </th>
+                    <th scope="col" className="visually-hidden">
+                      Pretas
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={`${row.moveNumber}-${row.white?.ply ?? row.black?.ply}`}>
+                      <th scope="row" className="history-number">
+                        {row.moveNumber}.
+                      </th>
+                      {cell(row.white)}
+                      {cell(row.black)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        <ul className="history-legend" aria-label="Letras das peças">
+          {LEGEND.map(([letter, name]) => (
+            <li key={name}>
+              {letter && <span className="history-legend-letter">{letter}</span>} {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

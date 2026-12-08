@@ -1,0 +1,105 @@
+.modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  overflow: hidden;
+}
+
+.modal-layer--center {
+  place-items: center;
+  padding: var(--space-4);
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.modal-layer--bottom {
+  align-items: end;
+  justify-items: center;
+  padding-top: var(--space-6);
+}
+
+.modal-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: modal-fade-in var(--dur-medium) var(--ease-out) both;
+}
+
+.modal-panel {
+  position: relative;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* The panel itself only receives focus as a fallback; no ring around the whole card. */
+.modal-panel:focus,
+.modal-panel:focus-visible {
+  outline: none;
+}
+
+.modal-layer--center .modal-panel {
+  animation: modal-pop-in var(--dur-medium) var(--ease-spring) both;
+}
+
+/* Fill "backwards" only: once the sheet is up, no animation holds its transform, so the
+   swipe-to-close can glide it back with a transition (useSwipeToClose). */
+.modal-layer--bottom .modal-panel {
+  animation: modal-rise-in var(--dur-medium) var(--ease-out) backwards;
+}
+
+.modal-layer[data-state='closing'] {
+  pointer-events: none;
+}
+
+.modal-layer[data-state='closing'] .modal-scrim {
+  animation: modal-fade-out var(--dur-medium) var(--ease-out) both;
+}
+
+.modal-layer--center[data-state='closing'] .modal-panel {
+  animation: modal-pop-out var(--dur-medium) var(--ease-out) both;
+}
+
+.modal-layer--bottom[data-state='closing'] .modal-panel {
+  animation: modal-rise-out var(--dur-medium) var(--ease-in-out) both;
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+
+@keyframes modal-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes modal-rise-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes modal-rise-out {
+  to {
+    transform: translateY(100%);
+  }
+}

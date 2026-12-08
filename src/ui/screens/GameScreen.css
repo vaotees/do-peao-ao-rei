@@ -1,0 +1,465 @@
+/*
+ * Game screen, "Tabuleiro Vivo".
+ * The board size comes from the measured layout box (--game-w / --game-h, written by
+ * useSizeVariables), so the board and both chips always fit the screen without page scroll.
+ * Breakpoints: 960px (WIDE_LAYOUT_QUERY in GameScreen.tsx); below it, phones held sideways
+ * (aspect ratio 6/5 or more) put the chips beside the board, and roomy screens of 600px or more
+ * in both directions (ROOMY_LAYOUT_QUERY) get larger chips.
+ */
+
+.game-screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game-layout {
+  /* Fallbacks until the first measurement. */
+  --game-w: 100vw;
+  --game-h: calc(100dvh - var(--app-header-h, 56px));
+
+  --game-pad: var(--space-2);
+  --game-gap: var(--space-2);
+  --game-chip-h: 46px;
+  --game-status-h: 1.5rem;
+  --game-thermo-w: 0px;
+  /* Never smaller than this (30px squares), even if a tiny window has to scroll a little. */
+  --game-board-min: 240px;
+  --game-alert-glow: 0 0 10px var(--glow-danger);
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: var(--game-pad);
+}
+
+.game-stage {
+  display: grid;
+  gap: var(--game-gap);
+}
+
+.game-chip-slot {
+  min-width: 0;
+}
+
+.game-chip-slot > .player-chip {
+  height: 100%;
+}
+
+.game-chip-slot--top {
+  grid-area: top;
+}
+
+.game-chip-slot--bottom {
+  grid-area: bottom;
+}
+
+/* Reserved for the advantage thermometer (stage 3); empty and invisible for now. */
+.game-thermo-slot {
+  grid-area: thermo;
+  min-width: 0;
+}
+
+.game-board {
+  position: relative;
+  grid-area: board;
+  width: var(--game-board);
+  height: var(--game-board);
+}
+
+.game-board-view {
+  width: 100%;
+}
+
+/* A slow breathing light under the board: the board is alive. */
+.game-board::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  border-radius: var(--radius-xl);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-aurora-violet) 55%, transparent),
+    color-mix(in srgb, var(--color-aurora-cyan) 28%, transparent) 70%,
+    transparent
+  );
+  filter: blur(36px);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: game-board-breathe calc(var(--dur-ambient) / 3) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes game-board-breathe {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Phones and tablets: board almost edge to edge, chips above and below, the status line, and */
+/* the action bar at the bottom within thumb reach.                                           */
+
+.game-screen--compact .game-layout {
+  --game-board: max(
+    var(--game-board-min),
+    min(
+      var(--game-w) - 2 * var(--game-pad),
+      var(--game-h) - 2 * var(--game-pad) - 2 * var(--game-chip-h) - var(--game-status-h) - 3 * var(--game-gap)
+    )
+  );
+  display: grid;
+  place-items: center;
+}
+
+.game-screen--compact .game-stage {
+  grid-template-columns: var(--game-board);
+  grid-template-rows: var(--game-chip-h) var(--game-board) var(--game-chip-h) var(--game-status-h);
+  grid-template-areas:
+    'top'
+    'board'
+    'bottom'
+    'status';
+}
+
+.game-screen--compact .game-thermo-slot {
+  display: none;
+}
+
+.game-actionbar {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-self: center;
+  width: min(100% - 2 * var(--space-3), 34rem);
+  margin-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  padding: var(--space-1);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+/* Text color comes from .btn (and from .btn-primary for "Jogar de novo": the solid CTA colors). */
+.game-action {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 54px;
+}
+
+.game-action:not(.btn-primary) .icon {
+  color: var(--color-accent);
+}
+
+.game-action:disabled .icon {
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Tablets in portrait (and other roomy screens under 960px): larger chips and bar labels.    */
+
+@media (min-width: 600px) and (min-height: 600px) {
+  .game-screen--compact .game-layout {
+    --game-pad: var(--space-4);
+    --game-gap: var(--space-3);
+    --game-chip-h: 56px;
+    --game-status-h: 1.75rem;
+  }
+
+  .game-screen--compact .game-action {
+    min-height: 60px;
+    font-size: var(--text-sm);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Held sideways (and other wide, short windows under 960px): the chips sit beside the board,  */
+/* with the status line between them, and the action bar becomes a rail on the right, so the  */
+/* board gets the whole height. Side and bottom safe areas keep everything off the notch.      */
+
+@media (min-aspect-ratio: 6/5) {
+  .game-screen--compact {
+    flex-direction: row;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .game-screen--compact .game-layout {
+    --game-side-w: clamp(10rem, 28vw, 16rem);
+    --game-board: max(
+      var(--game-board-min),
+      min(
+        var(--game-h) - 2 * var(--game-pad),
+        var(--game-w) - 2 * var(--game-pad) - var(--game-side-w) - var(--game-gap)
+      )
+    );
+  }
+
+  .game-screen--compact .game-stage {
+    grid-template-columns: var(--game-side-w) var(--game-board);
+    grid-template-rows: var(--game-chip-h) minmax(0, 1fr) var(--game-chip-h);
+    grid-template-areas:
+      'top board'
+      'status board'
+      'bottom board';
+    height: var(--game-board);
+  }
+
+  .game-screen--compact .game-status--compact {
+    align-self: center;
+    justify-content: flex-start;
+    padding-inline: var(--space-2);
+    white-space: normal;
+  }
+
+  .game-screen--compact .game-actionbar {
+    flex-direction: column;
+    width: auto;
+    margin: 0 var(--space-2) 0 0;
+  }
+
+  .game-screen--compact .game-action {
+    flex: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Desktop: board centered, side column with the move list and the controls.                 */
+
+.game-screen--wide .game-layout {
+  --game-pad: var(--space-5);
+  --game-gap: var(--space-3);
+  --game-col-gap: var(--space-6);
+  --game-chip-h: 56px;
+  --game-thermo-w: 10px;
+  --game-side-min: 272px;
+  --game-side-max: 360px;
+  --game-board: max(
+    var(--game-board-min),
+    min(
+      var(--game-h) - 2 * var(--game-pad) - 2 * var(--game-chip-h) - 2 * var(--game-gap),
+      var(--game-w) - 2 * var(--game-pad) - var(--game-side-min) - 3 * var(--game-col-gap) - 2 *
+        (var(--game-thermo-w) + var(--game-gap))
+    )
+  );
+  --game-stage-h: calc(var(--game-board) + 2 * var(--game-chip-h) + 2 * var(--game-gap));
+
+  /* The board and the side column are centered together, so neither side of the screen is an
+     empty void; the board stays the largest thing on screen. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(var(--game-side-min), var(--game-side-max)) minmax(0, 1fr);
+  grid-template-rows: var(--game-stage-h);
+  grid-template-areas: '. stage side .';
+  column-gap: var(--game-col-gap);
+  align-content: center;
+}
+
+.game-screen--wide .game-stage {
+  grid-area: stage;
+  grid-template-columns: var(--game-thermo-w) var(--game-board) var(--game-thermo-w);
+  grid-template-rows: var(--game-chip-h) var(--game-board) var(--game-chip-h);
+  grid-template-areas:
+    '. top .'
+    'thermo board .'
+    '. bottom .';
+}
+
+.game-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--game-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.game-card {
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+.game-history {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: var(--space-2);
+}
+
+.game-history[data-expanded='true'] {
+  flex-grow: 1;
+}
+
+.game-controls {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-3);
+}
+
+.game-control {
+  justify-content: flex-start;
+  width: 100%;
+  padding-inline: var(--space-4);
+}
+
+.game-control:not(.btn-primary) .icon {
+  color: var(--color-accent);
+}
+
+.game-control:disabled .icon {
+  color: inherit;
+}
+
+/* Status line: whose turn (a dot in that side's piece colors), check (a red dot) or the result. */
+.game-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.game-status--over {
+  font-weight: var(--weight-bold);
+}
+
+.game-status-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+}
+
+.game-status-dot--w {
+  background: var(--piece-white-fill);
+  border: 1.5px solid var(--piece-white-stroke);
+}
+
+.game-status-dot--b {
+  background: var(--piece-black-fill);
+  border: 1.5px solid var(--piece-black-stroke);
+}
+
+.game-status-dot--check {
+  background: var(--color-danger);
+  box-shadow: var(--game-alert-glow);
+}
+
+/* Phones: a quieter line under the bottom chip (check and the result stay prominent). */
+.game-status--compact {
+  grid-area: status;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.game-status--compact.game-status--check,
+.game-status--compact.game-status--over {
+  color: var(--color-text);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Mobile menu sheet                                                                          */
+
+.game-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.game-menu-item:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.game-menu-icon {
+  color: var(--color-accent);
+}
+
+.game-menu-label {
+  flex: 1;
+}
+
+.game-menu-history {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+.game-menu-history .history-toggle {
+  min-height: 50px;
+}
+
+.game-menu-history .history-scroll {
+  max-height: 34dvh;
+}
+
+.game-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 20%, transparent);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.game-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-medium) var(--ease-spring);
+}
+
+.game-menu-item[aria-checked='true'] .game-switch {
+  background: var(--color-accent);
+}
+
+.game-menu-item[aria-checked='true'] .game-switch::after {
+  background: var(--color-bg-raised);
+  transform: translateX(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-board::before {
+    animation: none;
+  }
+}

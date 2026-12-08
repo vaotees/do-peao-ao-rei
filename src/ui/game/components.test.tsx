@@ -1,0 +1,184 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ChessGame } from '../../game/chessGame'
+import type { MoveRecord } from '../../game/types'
+import { GameOverDialog } from './GameOverDialog'
+import { MoveHistory } from './MoveHistory'
+import { PlayerChip } from './PlayerChip'
+import { PromotionPicker } from './PromotionPicker'
+
+afterEach(cleanup)
+
+function historyOf(...moves: string[]): readonly MoveRecord[] {
+  const game = new ChessGame()
+  for (const move of moves) if (!game.moveFromNotation(move)) throw new Error(`illegal ${move}`)
+  return game.history()
+}
+
+describe('MoveHistory', () => {
+  it('lists the moves in Portuguese notation, numbered, latest highlighted', () => {
+    render(<MoveHistory history={historyOf('e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'O-O', 'Nf6', 'Qe2')} />)
+    const rows = screen.getAllByRole('row').slice(1) // skip the header row
+    expect(rows.map((row) => row.textContent)).toEqual(['1.e4e5', '2.Cf3Cc6', '3.Bb5a6', '4.O-OCf6', '5.De2'])
+    const latest = screen.getByRole('cell', { name: 'De2' })
+    expect(latest.getAttribute('aria-current')).toBe('true')
+    expect(document.querySelectorAll('[aria-current]')).toHaveLength(1)
+  })
+
+  it('shows only the moves: no marks, symbols or extra text in the cells', () => {
+    const history = historyOf('e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5')
+    render(<MoveHistory history={history} />)
+    const cells = screen.getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cells).toEqual(['e4', 'd5', 'exd5', 'Dxd5', 'Cc3', 'Da5'])
+  })
+
+  it('collapses and expands from its "Lances" button, with the count', () => {
+    render(<MoveHistory history={historyOf('e4', 'e5', 'Nf3')} defaultExpanded={false} />)
+    const toggle = screen.getByRole('button', { name: 'Lances 3' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    const body = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(body.hidden).toBe(true)
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(body.hidden).toBe(false)
+  })
+
+  it('has a friendly empty state that says who starts', () => {
+    const { rerender } = render(<MoveHistory history={[]} sideToMove="w" />)
+    expect(screen.getByText('Nenhum lance ainda. As Brancas começam.')).toBeTruthy()
+    // A position with Black to move (a puzzle, a resumed game).
+    rerender(<MoveHistory history={[]} sideToMove="b" />)
+    expect(screen.getByText('Nenhum lance ainda. As Pretas começam.')).toBeTruthy()
+    rerender(<MoveHistory history={[]} />)
+    expect(screen.getByText('Nenhum lance ainda.')).toBeTruthy()
+  })
+})
+
+describe('PlayerChip', () => {
+  it('announces the turn, captured pieces and the advantage', () => {
+    render(<PlayerChip color="w" name="Brancas" isTurn captured={['n', 'p', 'p']} advantage={2} />)
+    const chip = screen.getByRole('group', { name: 'Brancas' })
+    expect(chip.textContent).toContain('vez de jogar')
+    expect(chip.textContent).toContain('Peças capturadas: 1 Cavalo e 2 Peões. Vantagem de 2 pontos.')
+    expect(chip.querySelectorAll('.player-chip-piece')).toHaveLength(3)
+    expect(chip.querySelector('.player-chip-advantage')?.textContent).toBe('+2')
+  })
+
+  it('shows "Xeque!" when in check and hides a non-positive advantage', () => {
+    render(<PlayerChip color="b" name="Pretas" isTurn inCheck captured={[]} advantage={-3} />)
+    const chip = screen.getByRole('group', { name: 'Pretas' })
+    expect(within(chip).getByText('Xeque!')).toBeTruthy()
+    expect(chip.querySelector('.player-chip-advantage')).toBeNull()
+  })
+
+  it('shows the result at the end', () => {
+    render(<PlayerChip color="b" name="Pretas" isTurn={false} captured={[]} advantage={0} outcome="won" />)
+    expect(screen.getByText('Venceu!')).toBeTruthy()
+  })
+
+  it('groups equal pieces even when they are not next to each other', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { container } = render(<PlayerChip color="w" name="Brancas" isTurn={false} captured={['b', 'n', 'b']} advantage={0} />)
+    const groups = [...container.querySelectorAll('.player-chip-group')]
+    expect(groups.map((group) => group.querySelectorAll('.player-chip-piece').length)).toEqual([2, 1])
+    expect(errors).not.toHaveBeenCalled()
+  })
+
+  it('shows one piece per type with a count on small chips', () => {
+    const { container } = render(
+      <PlayerChip color="b" name="Pretas" isTurn={false} captured={['n', 'p', 'p', 'p']} advantage={6} size="sm" />,
+    )
+    expect(container.querySelectorAll('.player-chip-piece')).toHaveLength(2)
+    expect([...container.querySelectorAll('.player-chip-count')].map((el) => el.textContent)).toEqual(['×3'])
+    // Screen readers still get the full list.
+    expect(container.textContent).toContain('Peças capturadas: 1 Cavalo e 3 Peões.')
+  })
+})
+
+describe('PromotionPicker', () => {
+  it('offers the four pieces in the mover color and chooses with a click', () => {
+    const onChoose = vi.fn()
+    render(<PromotionPicker open color="b" onChoose={onChoose} onCancel={vi.fn()} />)
+    const group = screen.getByRole('group', { name: 'Peças para escolher' })
+    const choices = within(group).getAllByRole('button')
+    expect(choices.map((button) => button.textContent)).toEqual([
+      'Dama 9 pontos',
+      'Torre 5 pontos',
+      'Bispo 3 pontos',
+      'Cavalo 3 pontos',
+    ])
+    expect(group.querySelectorAll('.piece-glyph--b')).toHaveLength(4)
+    expect(document.activeElement).toBe(choices[0])
+    fireEvent.click(choices[3])
+    expect(onChoose).toHaveBeenCalledWith('n')
+  })
+
+  it('moves between pieces with the arrow keys', () => {
+    render(<PromotionPicker open color="w" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    const choices = within(screen.getByRole('group')).getAllByRole('button')
+    fireEvent.keyDown(choices[0], { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(choices[1])
+    fireEvent.keyDown(choices[1], { key: 'ArrowLeft' })
+    fireEvent.keyDown(choices[0], { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(choices[3])
+    fireEvent.keyDown(choices[3], { key: 'Home' })
+    expect(document.activeElement).toBe(choices[0])
+  })
+
+  it('cancels with Esc or the "Cancelar" button', () => {
+    const onCancel = vi.fn()
+    render(<PromotionPicker open color="w" onChoose={vi.fn()} onCancel={onCancel} />)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(onCancel).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('GameOverDialog', () => {
+  it('shows the result, the reason and both actions', () => {
+    const onPlayAgain = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <GameOverDialog
+        open
+        result={{ winner: 'w', reason: 'checkmate' }}
+        sideToMove="b"
+        onPlayAgain={onPlayAgain}
+        onClose={onClose}
+      />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'As Brancas venceram!' })
+    expect(within(dialog).getByText('Fim de jogo')).toBeTruthy()
+    expect(within(dialog).getByText('Xeque-mate: o Rei preto está em xeque e não tem como escapar.')).toBeTruthy()
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Jogar de novo' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Jogar de novo' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ver tabuleiro' }))
+    expect(onPlayAgain).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('explains draws and accepts extra actions', () => {
+    render(
+      <GameOverDialog
+        open
+        result={{ winner: null, reason: 'stalemate' }}
+        sideToMove="b"
+        onPlayAgain={vi.fn()}
+        onClose={vi.fn()}
+        extraActions={<button type="button">Ver meu resumo</button>}
+      />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Empate!' })
+    expect(
+      within(dialog).getByText(
+        'Empate por afogamento: as Pretas não podem mexer nenhuma peça, mas o Rei delas não está em xeque.',
+      ),
+    ).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Ver meu resumo' })).toBeTruthy()
+  })
+
+  it('renders nothing before the game ends', () => {
+    render(<GameOverDialog open={false} result={null} sideToMove="w" onPlayAgain={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

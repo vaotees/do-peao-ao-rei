@@ -1,0 +1,230 @@
+/*
+ * Xadrezverso design tokens, aligned with the Urbiverso brand (urbiverso.com.br):
+ * deep "space" background, "nebula" indigo surfaces and the four logo colors
+ * (azul, verde, laranja, magenta). Fonts: Archivo (titles and text) and Geist Mono (labels, notation).
+ * Every color, shadow, radius, spacing and duration used by the UI lives here.
+ * Theme "Noite" (default) is on :root; theme "Claro" overrides it via [data-theme='light'].
+ * Contrast notes (WCAG) are measured against --color-bg unless stated otherwise.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Urbiverso brand palette (the same values as the brand site) ---- */
+  --color-brand-espaco: #03030a;
+  --color-brand-nebulosa: #1a1a55;
+  --color-brand-azul: #2aa9e0;
+  --color-brand-verde: #13a98d;
+  --color-brand-laranja: #f7a111;
+  --color-brand-magenta: #9a2b79;
+  /* The logo's swirl: only on the app's mark (favicon, top bar) and in special moments (hero,
+     celebration), never behind text. */
+  --gradient-brand: conic-gradient(from 200deg, #2aa9e0, #13a98d, #f7a111, #9a2b79, #2aa9e0);
+
+  /* ---- Atmosphere ---- */
+  --color-bg: #03030a;
+  --color-bg-raised: #0a0d1d;
+  /* The UI's two glow colors: azul (cool) and a vivid nebula violet. */
+  --color-aurora-cyan: #2aa9e0;
+  --color-aurora-violet: #6862d4;
+  /* Background nebula (the .aurora layer), like the brand site's sky: indigo clouds and a faint
+     magenta one. No teal or cyan cloud (the brand sky's azul is barely visible). */
+  --color-nebula-1: #2b2b8f;
+  --color-nebula-2: #262680;
+  --color-nebula-3: #7a2462;
+  --aurora-opacity: 0.5;
+
+  /* ---- Text ---- */
+  --color-text: #eeedf2; /* 17.7:1 */
+  --color-text-muted: #a3a2b7; /* 8.2:1; 7.0:1 on glass cards lit by the sky */
+  /* 6.7:1; the brand's "apagado" (#8a89a0) made a touch lighter, same hue, so small labels keep
+     4.5:1 on glass lit by the sky (measured at worst: 5.7:1 on the desktop cards, 5.3:1 on the
+     odd rows of the menu sheet's move list). */
+  --color-text-faint: #9291a8;
+  --color-text-inverse: #03030a;
+
+  /* ---- Accent: azul for links, icons, focus and text selection ---- */
+  --color-accent: #2aa9e0; /* 7.7:1 */
+  --color-highlight: #f7a111; /* small labels and numbers, like the brand's "01 · A virada" */
+  /* Dark ink that is the same in both themes (the board's --board-ink):
+     16.7:1 on light squares, 4.0:1 on dark squares. */
+  --color-on-primary: #03030a;
+  --color-focus: #64cbfe; /* 11.3:1 */
+  --color-selection: rgba(42, 169, 224, 0.38); /* selected text uses --color-text: 9.2:1 */
+
+  /* ---- Main button (CTA): solid like the brand site's button, no gradient or glow ---- */
+  --color-cta: #eeedf2;
+  --color-cta-hover: #ffffff;
+  --color-on-cta: #03030a; /* 17.7:1 on --color-cta; 20.6:1 on hover */
+
+  /* ---- Feedback: the mentor's language of light ---- */
+  --color-success: #13a98d;
+  --color-warning: #f7a111;
+  --color-danger: #f75d59;
+  --color-gold: #fec848;
+  --color-special: #e07ebd; /* brand magenta, lightened for dark backgrounds (7.7:1) */
+  --color-success-text: #3cbda0; /* 8.8:1 */
+  --color-warning-text: #f7a111; /* 9.9:1 */
+  --color-danger-text: #ff7a74; /* 8.1:1 */
+  --glow-success: rgba(60, 189, 160, 0.75);
+  --glow-warning: rgba(247, 161, 17, 0.75);
+  --glow-danger: rgba(247, 93, 89, 0.8);
+  --glow-gold: rgba(254, 200, 72, 0.85);
+  --glow-hint: rgba(42, 169, 224, 0.9);
+  --glow-pending: rgba(163, 162, 183, 0.55);
+
+  /* ---- Glass surfaces (tinted with the brand's nebula) ---- */
+  --glass-bg: rgba(26, 26, 85, 0.36);
+  --glass-bg-strong: rgba(14, 14, 42, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-blur: 18px;
+  --scrim: rgba(3, 3, 10, 0.66);
+
+  /* ---- Board (nebula tones) ---- */
+  --color-square-light: #e3e7f9;
+  --color-square-dark: #626a9d;
+  --color-coord-on-light: #3f447b; /* 7.3:1 on the light square */
+  --color-coord-on-dark: #ffffff; /* 5.2:1 on the dark square */
+  --color-board-frame: rgba(255, 255, 255, 0.1);
+  --color-square-selected: rgba(42, 169, 224, 0.45);
+  /* Last move: saturated nebula-violet light that also shows on dark squares (BoardView adds a
+     thin ring, so it never relies on the tint alone). */
+  --color-square-last-move: rgba(84, 40, 255, 0.28);
+  /* Legal-move dots and capture rings, each 3:1 or more against its square: a dark mark on
+     light squares (3.7:1), a light bead on dark squares (3.2:1). */
+  --color-move-dot-on-light: rgba(3, 3, 10, 0.5);
+  --color-move-dot-on-dark: rgba(238, 240, 255, 0.72);
+  --color-check: rgba(247, 93, 89, 0.9);
+  --shadow-board: 0 32px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* ---- Pieces ---- */
+  --piece-white-fill: #f7f0e1;
+  --piece-white-shade: #e3d6bb;
+  --piece-white-stroke: #1c2236;
+  --piece-black-fill: #2b3142;
+  --piece-black-shade: #3d4559;
+  --piece-black-stroke: #e6e9f2;
+  --piece-shadow: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+
+  /* ---- Elevation ---- */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  /* ---- Typography ---- */
+  --font-display: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* Condensed titles echo the Urbiverso wordmark (Archivo's width axis). */
+  --stretch-display: 80%;
+  --stretch-heading: 88%;
+  --tracking-label: 0.08em;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.6rem, 1.25rem + 1.4vw, 2.25rem);
+  --text-hero: clamp(2.6rem, 1.4rem + 5.2vw, 5.25rem);
+  --leading-tight: 1.1;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---- Spacing ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+  --radius-pill: 999px;
+
+  /* ---- Motion ---- */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-move: 180ms;
+  --dur-medium: 280ms;
+  --dur-slow: 520ms;
+  --dur-ambient: 28s;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---- Layers ---- */
+  --z-board-overlay: 5;
+  --z-drag: 20;
+  --z-header: 30;
+  --z-sheet: 40;
+  --z-modal: 60;
+  --z-curtain: 80;
+  --z-toast: 90;
+
+  /* ---- Layout ---- */
+  --tap-target: 44px;
+  --content-max: 1180px;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: #f6f7fc;
+  --color-bg-raised: #ffffff;
+  --color-nebula-1: #8f93e8;
+  --color-nebula-2: #a5aaf0;
+  --color-nebula-3: #e2a3cf;
+  --aurora-opacity: 0.3;
+
+  --color-text: #0a0d1d; /* 18.0:1 */
+  --color-text-muted: #484c60; /* 7.9:1 */
+  --color-text-faint: #5b5e6c; /* 6.0:1; 5.1:1 on the odd rows of the menu sheet's move list */
+  --color-text-inverse: #f6f7fc;
+
+  --color-accent: #03668c; /* 6.0:1 */
+  --color-highlight: #825200; /* 6.2:1 */
+  --color-focus: #007fad; /* 4.2:1 */
+  --color-selection: rgba(42, 169, 224, 0.28); /* selected text: 14.0:1 */
+  --color-cta: #0a0d1d;
+  --color-cta-hover: #1a1a55;
+  --color-on-cta: #f6f7fc; /* 18.0:1 on --color-cta; 14.8:1 on hover */
+  --color-special: #9a2b79; /* 6.6:1 */
+
+  --color-success-text: #066e5b; /* 5.8:1 */
+  --color-warning-text: #825200; /* 6.2:1 */
+  --color-danger-text: #b32228; /* 6.2:1 */
+  --glow-pending: rgba(72, 76, 96, 0.45);
+
+  --glass-bg: rgba(255, 255, 255, 0.64);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(10, 13, 29, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(10, 13, 29, 0.35);
+
+  --color-board-frame: rgba(10, 13, 29, 0.08);
+  --shadow-board: 0 28px 70px rgba(26, 26, 85, 0.25), 0 0 0 1px rgba(10, 13, 29, 0.08);
+
+  --shadow-sm: 0 2px 8px rgba(26, 26, 85, 0.1);
+  --shadow-md: 0 12px 32px rgba(26, 26, 85, 0.14);
+  --shadow-lg: 0 24px 64px rgba(26, 26, 85, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0.01ms;
+    --dur-fast: 0.01ms;
+    --dur-move: 0.01ms;
+    --dur-medium: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+}

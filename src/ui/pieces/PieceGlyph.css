@@ -1,0 +1,43 @@
+/*
+ * Xadrezverso pieces. Ivory pieces with a dark outline, graphite pieces with a light outline,
+ * a subtle inner shade (one light source, top left) and a soft drop shadow.
+ * Local aliases (override them to recolor a glyph, e.g. a ghost piece):
+ *   --piece-glyph-fill, --piece-glyph-shade, --piece-glyph-stroke.
+ */
+.piece-glyph {
+  --piece-glyph-fill: var(--piece-white-fill);
+  --piece-glyph-shade: var(--piece-white-shade);
+  --piece-glyph-stroke: var(--piece-white-stroke);
+  overflow: visible;
+  filter: var(--piece-shadow);
+}
+
+.piece-glyph--b {
+  --piece-glyph-fill: var(--piece-black-fill);
+  --piece-glyph-shade: var(--piece-black-shade);
+  --piece-glyph-stroke: var(--piece-black-stroke);
+}
+
+/* Each part: shade fill, with its outline painted under the fill (only the outer half shows). */
+.piece-glyph__part {
+  fill: var(--piece-glyph-shade);
+  stroke: var(--piece-glyph-stroke);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Lit copy of the part, shifted toward the light and clipped to the part. */
+.piece-glyph__light {
+  fill: var(--piece-glyph-fill);
+}
+
+.piece-glyph__line {
+  fill: none;
+  stroke: var(--piece-glyph-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.piece-glyph__mark {
+  fill: var(--piece-glyph-stroke);
+}

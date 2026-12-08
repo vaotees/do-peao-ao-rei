@@ -1,0 +1,856 @@
+/*
+ * BoardView: "Tabuleiro Vivo". The board is the hero; light is the mentor's language.
+ * Every color, shadow, radius, duration and layer comes from the design tokens
+ * (src/styles/tokens.css). The component tokens below are derived from them.
+ */
+
+.board {
+  /* Layers inside the board (the root is its own stacking context). */
+  --board-z-fx: calc(var(--z-board-overlay) - 4);
+  --board-z-piece: calc(var(--z-board-overlay) - 3);
+  --board-z-piece-moving: calc(var(--z-board-overlay) - 2);
+  --board-z-marks: calc(var(--z-board-overlay) - 1);
+  --board-z-arrows: var(--z-board-overlay);
+  --board-z-drag: var(--z-drag);
+
+  /* Motion. */
+  --board-dur-dissolve: calc(var(--dur-fast) + var(--dur-instant)); /* ~220ms */
+  --board-dur-wave: calc(var(--dur-slow) + var(--dur-medium) + var(--dur-instant)); /* ~880ms */
+  --board-dur-pulse: calc(var(--dur-slow) * 3); /* ~1.6s ambient pulses */
+  --board-dur-flow: calc(var(--dur-slow) * 3.6); /* ~1.9s light flowing along an arrow */
+
+  /* Ink that stays dark in both themes (badge icons, the lifted piece's shadow). */
+  --board-ink: var(--color-on-primary);
+
+  /* Geometry: container units are relative to the board's width. */
+  --board-bezel: clamp(5px, 1.35cqi, 11px);
+  --board-radius: clamp(var(--radius-md), 3.1cqi, var(--radius-lg));
+  --board-stroke: max(2px, 0.42cqi);
+
+  /* Frame. */
+  --board-frame-bg: var(--glass-bg-strong);
+  --board-aura: 0 0 0 1px var(--color-board-frame),
+    0 2.5cqi 9cqi -3cqi color-mix(in srgb, var(--color-aurora-violet) 45%, transparent);
+  --board-rim: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--color-aurora-cyan) 70%, transparent),
+    transparent 34%,
+    transparent 64%,
+    color-mix(in srgb, var(--color-aurora-violet) 75%, transparent)
+  );
+
+  /* Squares. */
+  --board-sheen: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--color-square-light) 16%, transparent) 0%,
+    transparent 38%,
+    transparent 62%,
+    color-mix(in srgb, var(--board-ink) 9%, transparent) 100%
+  );
+  /* Selected square: a ring that contrasts with its own square (3:1 or more on both colors). */
+  --board-selected-ring-on-light: color-mix(in srgb, var(--color-aurora-cyan) 50%, var(--board-ink));
+  --board-selected-ring-on-dark: var(--color-square-light);
+  --board-drop-ring: color-mix(in srgb, var(--color-focus) 80%, transparent);
+  --board-lift-shadow: drop-shadow(0 1.4cqi 1cqi color-mix(in srgb, var(--board-ink) 42%, transparent));
+  /* Last move: besides the tint, a thin inner ring that contrasts with the tinted square
+     (3:1 or more on both square colors), so it also reads without color. */
+  --board-last-ring-on-light: color-mix(in srgb, var(--color-aurora-violet) 70%, var(--color-brand-nebulosa));
+  --board-last-ring-on-dark: var(--color-square-light);
+
+  /* Keyboard focus: a dark ring with a light ring inside reads on both square colors (16:1 on
+     light squares, 4:1 on dark ones) and never looks like the cyan selection. */
+  --board-focus-w: max(3px, 0.55cqi);
+  --board-focus-ring: var(--board-ink);
+  --board-focus-halo: var(--color-square-light);
+
+  /* Hint arrows. */
+  --board-arrow-edge: color-mix(in srgb, var(--color-aurora-cyan) 15%, var(--board-ink));
+  --board-arrow-head: color-mix(in srgb, var(--color-aurora-cyan) 78%, var(--color-square-light));
+  --board-arrow-flow: color-mix(in srgb, var(--color-aurora-cyan) 30%, var(--color-square-light));
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* ---------- Frame: glass bezel, aurora rim light and a soft floating shadow ---------- */
+
+.board-frame {
+  position: absolute;
+  inset: 0;
+  padding: var(--board-bezel);
+  border-radius: var(--board-radius);
+  background: var(--board-frame-bg);
+  box-shadow: var(--shadow-board), var(--board-aura);
+}
+
+.board-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--board-rim);
+  -webkit-mask:
+    linear-gradient(var(--board-ink) 0 0) content-box,
+    linear-gradient(var(--board-ink) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--board-ink) 0 0) content-box exclude,
+    linear-gradient(var(--board-ink) 0 0);
+  pointer-events: none;
+}
+
+.board-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--board-radius) - var(--board-bezel));
+}
+
+/* ---------- Squares ---------- */
+
+.board-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--color-square-dark);
+  outline: none;
+}
+
+/* Soft light across the wood-less board: lit from the aurora, top-left. */
+.board-grid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--board-sheen);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-square-light) 14%, transparent);
+  pointer-events: none;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.board-square {
+  position: relative;
+  outline: none;
+}
+
+/* Marks on a square take the ink that contrasts with it: dark on light squares, light on dark. */
+.board-square--light {
+  --board-move-mark: var(--color-move-dot-on-light);
+  --board-last-ring: var(--board-last-ring-on-light);
+  --board-selected-ring: var(--board-selected-ring-on-light);
+  background-color: var(--color-square-light);
+}
+
+.board-square--dark {
+  --board-move-mark: var(--color-move-dot-on-dark);
+  --board-last-ring: var(--board-last-ring-on-dark);
+  --board-selected-ring: var(--board-selected-ring-on-dark);
+  background-color: var(--color-square-dark);
+}
+
+.board-square--grab {
+  cursor: grab;
+  /* The page must not scroll when a drag starts on a piece; elsewhere it still can. */
+  touch-action: none;
+}
+
+.board-square--target {
+  cursor: pointer;
+}
+
+.board--dragging,
+.board--dragging .board-square {
+  cursor: grabbing;
+}
+
+.board-square:focus-visible {
+  outline: var(--board-focus-w) solid var(--board-focus-ring);
+  outline-offset: calc(var(--board-focus-w) * -1);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 calc(var(--board-focus-w) * 2) var(--board-focus-halo);
+}
+
+.board-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board-tint--last {
+  background: var(--color-square-last-move);
+  outline: var(--board-stroke) solid var(--board-last-ring);
+  outline-offset: calc(var(--board-stroke) * -1);
+}
+
+.board-tint--selected {
+  background: var(--color-square-selected);
+  box-shadow: inset 0 0 0 var(--board-stroke) var(--board-selected-ring);
+}
+
+/* Legal destination: a soft dot (3:1 or more against its square). */
+.board-dot {
+  position: absolute;
+  inset: 32%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--board-move-mark) 70%, transparent 100%);
+  pointer-events: none;
+  animation: board-pop-in var(--dur-medium) var(--ease-spring) both;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* Legal capture: a ring hugging the square's edge, around the piece. */
+.board-capture {
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 77%,
+    var(--board-move-mark) 81%,
+    var(--board-move-mark) 93%,
+    transparent 99%
+  );
+  pointer-events: none;
+  animation: board-pop-in var(--dur-medium) var(--ease-spring) both;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .board-square--target:hover .board-dot {
+    transform: scale(1.45);
+  }
+
+  .board-square--target:hover .board-capture {
+    transform: scale(1.05);
+  }
+
+  .board-square--target:hover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--board-move-mark) 30%, transparent);
+    pointer-events: none;
+  }
+}
+
+/* The dragged piece is over this square. */
+.board-square--drop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-focus) 16%, transparent);
+  box-shadow: inset 0 0 0 calc(var(--board-stroke) * 1.4) var(--board-drop-ring);
+  pointer-events: none;
+}
+
+/* Coordinates, inside the edge squares. */
+.board-coord {
+  position: absolute;
+  /* Above the sheen and the square tints (the pieces still paint over them, by tree order). */
+  z-index: var(--board-z-piece);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold);
+  font-size: clamp(10px, 2.4cqi, 14px);
+  line-height: 1;
+  letter-spacing: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-medium) var(--ease-out);
+}
+
+.board-square--light .board-coord {
+  color: var(--color-coord-on-light);
+  text-shadow:
+    0 0 1px var(--color-square-light),
+    0 0 2px var(--color-square-light),
+    0 0 4px var(--color-square-light);
+}
+
+.board-square--dark .board-coord {
+  color: var(--color-coord-on-dark);
+  text-shadow:
+    0 0 1px var(--color-square-dark),
+    0 0 2px var(--color-square-dark),
+    0 0 4px var(--color-square-dark);
+}
+
+.board-coord--rank {
+  top: 6%;
+  left: 7%;
+}
+
+.board-coord--file {
+  right: 7%;
+  bottom: 5%;
+}
+
+.board--turning .board-coord {
+  opacity: 0;
+  transition: none;
+}
+
+/* ---------- Absolutely positioned layers ---------- */
+
+.board-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
+}
+
+.board-fx > .board-cell {
+  z-index: var(--board-z-fx);
+}
+
+.board-marks > .board-cell {
+  z-index: var(--board-z-marks);
+}
+
+/* ---------- Pieces ---------- */
+
+.board-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--board-z-piece);
+  width: 12.5%;
+  height: 12.5%;
+  transform: translate3d(calc(var(--col) * 100%), calc(var(--row) * 100%), 0);
+  transition: transform var(--dur-move) var(--ease-spring);
+}
+
+.board-piece--glide {
+  transition-timing-function: var(--ease-out);
+}
+
+.board-piece--moving {
+  z-index: var(--board-z-piece-moving);
+}
+
+.board-piece--dragging {
+  z-index: var(--board-z-drag);
+  will-change: transform;
+}
+
+.board--turning .board-piece {
+  transition: none;
+}
+
+.board-piece-glyph {
+  width: 100%;
+  height: 100%;
+  padding: 5.5%;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+
+/* The selected piece rises a little, ready to move. */
+.board-piece--selected .board-piece-glyph {
+  transform: translateY(-4%) scale(1.06);
+}
+
+/* Selected but with no legal move: a short "not now" shake (`translate` keeps the lift). */
+.board-piece--stuck .board-piece-glyph {
+  animation: board-piece-stuck var(--dur-slow) var(--ease-out);
+}
+
+.board-piece--dragging .board-piece-glyph {
+  transform: scale(1.14);
+  filter: var(--board-lift-shadow);
+}
+
+.board-piece--dragging.board-piece--touch .board-piece-glyph {
+  transform: scale(1.32);
+}
+
+/* New pieces (undo restoring a capture, a promotion) pop in. */
+.board-piece-glyph--enter {
+  animation: board-piece-enter var(--dur-medium) var(--ease-spring) both;
+}
+
+/* Captured pieces dissolve instead of vanishing. */
+.board-piece--leaving .board-piece-glyph {
+  animation: board-piece-dissolve var(--board-dur-dissolve) var(--ease-in-out) forwards;
+}
+
+/* What stays behind on the origin square while a piece is dragged. */
+.board-piece--ghost {
+  opacity: 0.28;
+  transition: none;
+}
+
+/* ---------- Mentor halos: luminous glows on destination squares ---------- */
+
+.board-halo {
+  --board-halo-color: var(--glow-pending);
+  --board-halo-glow: var(--glow-pending);
+}
+
+.board-halo--good {
+  --board-halo-color: var(--color-success);
+  --board-halo-glow: var(--glow-success);
+}
+
+.board-halo--ok {
+  --board-halo-color: var(--color-warning);
+  --board-halo-glow: var(--glow-warning);
+}
+
+.board-halo--bad {
+  --board-halo-color: var(--color-danger);
+  --board-halo-glow: var(--glow-danger);
+}
+
+.board-halo::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--board-halo-color) 84%, transparent) 0%,
+    color-mix(in srgb, var(--board-halo-color) 74%, transparent) 42%,
+    color-mix(in srgb, var(--board-halo-glow) 30%, transparent) 60%,
+    transparent 76%
+  );
+  animation: board-halo-in var(--dur-medium) var(--ease-spring) both;
+}
+
+/* Analysis in progress: a faint neutral shimmer, no icon. */
+.board-halo--pending::before {
+  animation: board-halo-shimmer var(--board-dur-pulse) var(--ease-in-out) infinite;
+}
+
+/* Badges: the halo's meaning as a shape (✓ ! ✕), readable without color. Centered on an
+   empty square; in the top-right corner when a piece stands there (never hiding it). */
+.board-badge {
+  --board-badge-color: var(--color-success);
+  --board-badge-glow: var(--glow-success);
+
+  position: absolute;
+  top: 31%;
+  left: 31%;
+  display: grid;
+  place-items: center;
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: var(--board-badge-color);
+  box-shadow:
+    0 0 0 max(1.5px, 0.3cqi) color-mix(in srgb, var(--board-ink) 30%, transparent),
+    0 0 1.8cqi var(--board-badge-glow);
+  animation: board-badge-in var(--dur-medium) var(--ease-spring) both;
+  animation-delay: var(--dur-instant);
+}
+
+.board-mark--corner .board-badge {
+  top: 3%;
+  left: auto;
+  right: 3%;
+  width: 32%;
+  height: 32%;
+}
+
+.board-badge--ok {
+  --board-badge-color: var(--color-warning);
+  --board-badge-glow: var(--glow-warning);
+}
+
+.board-badge--bad {
+  --board-badge-color: var(--color-danger);
+  --board-badge-glow: var(--glow-danger);
+}
+
+.board-badge-icon {
+  width: 72%;
+  height: 72%;
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Radar rings: pulsing around a piece ---------- */
+
+.board-ring {
+  --board-ring-color: var(--color-danger);
+  --board-ring-glow: var(--glow-danger);
+}
+
+.board-ring--opportunity {
+  --board-ring-color: var(--color-gold);
+  --board-ring-glow: var(--glow-gold);
+}
+
+.board-ring::before,
+.board-ring::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  border: var(--board-stroke) solid var(--board-ring-color);
+}
+
+/* Shape cue for color-blind players: danger is a solid ring, an opportunity a dashed one. */
+.board-ring--opportunity::before,
+.board-ring--opportunity::after {
+  border-style: dashed;
+}
+
+.board-ring::before {
+  background: radial-gradient(
+    circle closest-side,
+    transparent 58%,
+    color-mix(in srgb, var(--board-ring-color) 22%, transparent) 100%
+  );
+  box-shadow:
+    0 0 0 max(1px, 0.2cqi) color-mix(in srgb, var(--board-ink) 75%, transparent),
+    inset 0 0 0 max(1px, 0.2cqi) color-mix(in srgb, var(--board-ink) 75%, transparent),
+    0 0 1.5cqi color-mix(in srgb, var(--board-ring-glow) 80%, transparent),
+    inset 0 0 1.2cqi color-mix(in srgb, var(--board-ring-glow) 50%, transparent);
+  animation: board-pop-in var(--dur-medium) var(--ease-spring) both;
+}
+
+.board-ring::after {
+  opacity: 0;
+  box-shadow: 0 0 1.2cqi var(--board-ring-glow);
+  animation: board-ring-pulse var(--board-dur-pulse) var(--ease-out) infinite;
+}
+
+/* ---------- Check: a red wave from the king, then a soft persistent glow ---------- */
+
+.board-check::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    var(--color-check) 0%,
+    color-mix(in srgb, var(--color-danger) 80%, transparent) 42%,
+    color-mix(in srgb, var(--color-danger) 46%, transparent) 66%,
+    color-mix(in srgb, var(--glow-danger) 16%, transparent) 86%,
+    transparent 100%
+  );
+  animation: board-check-breathe calc(var(--board-dur-pulse) * 1.25) var(--ease-in-out) infinite alternate;
+}
+
+.board-check-waves {
+  position: absolute;
+  inset: 0;
+}
+
+.board-check-wave {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: calc(var(--board-stroke) * 1.25) solid var(--color-danger);
+  box-shadow:
+    0 0 1.8cqi var(--glow-danger),
+    inset 0 0 1.2cqi var(--glow-danger);
+  opacity: 0;
+  animation: board-check-wave var(--board-dur-wave) var(--ease-out) both;
+}
+
+.board-check-wave--echo {
+  animation-delay: var(--dur-fast);
+}
+
+/* ---------- Hint arrows of light ---------- */
+
+.board-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: var(--board-z-arrows);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 0.5cqi var(--glow-hint)) drop-shadow(0 0 1.6cqi color-mix(in srgb, var(--glow-hint) 60%, transparent));
+}
+
+.board-arrow {
+  animation: board-fade-in var(--dur-medium) var(--ease-out) both;
+}
+
+.board-arrow-mask {
+  mask-type: alpha;
+}
+
+/* Grows from the tail to the tip: the beam appears like light being cast. */
+.board-arrow-reveal {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 1;
+  animation: board-arrow-draw var(--dur-slow) var(--ease-out) both;
+}
+
+.board-arrow-beam {
+  stroke: var(--board-arrow-edge);
+  stroke-opacity: 1;
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+}
+
+/* A bead of light flowing along the beam, toward the destination. */
+.board-arrow-flow {
+  fill: none;
+  stroke: var(--board-arrow-flow);
+  stroke-width: 0.06;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 1.6;
+  animation: board-arrow-flow var(--board-dur-flow) var(--ease-in-out) infinite both;
+  animation-delay: var(--dur-slow);
+}
+
+.board-arrow-head {
+  fill: var(--board-arrow-head);
+  stroke: var(--board-arrow-edge);
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: board-arrow-head-in var(--dur-medium) var(--ease-spring) both;
+  animation-delay: calc(var(--dur-slow) - var(--dur-fast));
+}
+
+.board-arrow-stop--tail {
+  stop-color: var(--color-aurora-violet);
+  stop-opacity: 0.35;
+}
+
+.board-arrow-stop--mid {
+  stop-color: var(--color-aurora-cyan);
+  stop-opacity: 0.85;
+}
+
+.board-arrow-stop--head {
+  stop-color: var(--board-arrow-head);
+  stop-opacity: 1;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes board-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes board-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes board-piece-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+/* Dissolves into light: it swells softly as it fades, so it still shows around the piece
+   that lands on top of it. */
+@keyframes board-piece-dissolve {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) brightness(1);
+  }
+
+  35% {
+    opacity: 0.8;
+    transform: scale(1.06);
+    filter: blur(1px) brightness(1.35);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+    filter: blur(6px) brightness(1.9);
+  }
+}
+
+@keyframes board-piece-stuck {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  18% {
+    translate: -7% 0;
+  }
+
+  38% {
+    translate: 6% 0;
+  }
+
+  58% {
+    translate: -4% 0;
+  }
+
+  78% {
+    translate: 2% 0;
+  }
+}
+
+@keyframes board-halo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+@keyframes board-halo-shimmer {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes board-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes board-ring-pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.94);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes board-check-breathe {
+  from {
+    opacity: 0.72;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes board-check-wave {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.6);
+  }
+
+  65% {
+    opacity: 0.4;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.9);
+  }
+}
+
+@keyframes board-arrow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes board-arrow-flow {
+  from {
+    stroke-dashoffset: 0.16;
+  }
+
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes board-arrow-head-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* ---------- Reduced motion: pulses, flows and ripples become static ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .board-ring::after,
+  .board-check-waves,
+  .board-arrow-flow {
+    display: none;
+  }
+
+  .board-check::before,
+  .board-halo--pending::before,
+  .board-halo::before,
+  .board-ring::before,
+  .board-badge,
+  .board-dot,
+  .board-capture,
+  .board-arrow,
+  .board-arrow-reveal,
+  .board-arrow-head,
+  .board-piece-glyph--enter,
+  .board-piece--stuck .board-piece-glyph {
+    animation: none;
+  }
+
+  .board-halo--pending::before {
+    opacity: 0.7;
+  }
+}
+
+/* ---------- Forced colors (Windows High Contrast): the board is a picture with its own,
+   self-contained palette; without this, squares, tints and dots all become Canvas ---------- */
+
+@media (forced-colors: active) {
+  .board {
+    forced-color-adjust: none;
+  }
+
+  .board-square:focus-visible {
+    outline-color: Highlight;
+  }
+}

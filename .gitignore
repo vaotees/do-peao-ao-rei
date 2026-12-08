@@ -1,0 +1,25 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependências e builds
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+
+# Stockfish: copiado de node_modules/stockfish por scripts/copy-stockfish.mjs
+public/stockfish/
+
+# Editores e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+
+# Páginas de teste visual dos agentes (não vão para o Git)
+dev/

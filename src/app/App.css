@@ -1,0 +1,23 @@
+/* App shell: top bar + the current screen, exactly one viewport tall (the game never scrolls the page). */
+.app {
+  --app-header-h: 52px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 960px) {
+  .app {
+    --app-header-h: 60px;
+  }
+}

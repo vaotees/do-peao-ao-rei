@@ -1,0 +1,95 @@
+.game-over-emblem {
+  --emblem-size: 104px;
+  --emblem-glow: var(--glow-gold);
+  --emblem-king: 68px;
+  --emblem-shadow:
+    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 56px -10px var(--emblem-glow);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--emblem-size);
+  height: var(--emblem-size);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--emblem-glow) 42%, transparent),
+    color-mix(in srgb, var(--emblem-glow) 8%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow: var(--emblem-shadow);
+  animation: game-over-float calc(var(--dur-slow) * 6) var(--ease-in-out) infinite alternate;
+}
+
+.game-over-emblem--draw {
+  --emblem-glow: var(--glow-hint);
+  /* Re-declared so it picks up this variant's glow. */
+  --emblem-shadow:
+    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 56px -10px var(--emblem-glow);
+  --emblem-king: 54px;
+}
+
+.game-over-king {
+  flex: none;
+  width: var(--emblem-king);
+  height: var(--emblem-king);
+}
+
+.game-over-emblem--draw .game-over-king + .game-over-king {
+  margin-inline-start: calc(var(--emblem-king) * -0.28);
+}
+
+/* Two small four-pointed sparkles around the winner's King. */
+.game-over-emblem--win::before,
+.game-over-emblem--win::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--color-gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: game-over-twinkle calc(var(--dur-slow) * 4) var(--ease-in-out) infinite;
+}
+
+.game-over-emblem--win::before {
+  top: 6px;
+  right: 2px;
+}
+
+.game-over-emblem--win::after {
+  bottom: 14px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  animation-delay: calc(var(--dur-slow) * -2);
+}
+
+@keyframes game-over-float {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes game-over-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-over-emblem,
+  .game-over-emblem--win::before,
+  .game-over-emblem--win::after {
+    animation: none;
+  }
+}
