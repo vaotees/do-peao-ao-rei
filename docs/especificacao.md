@@ -5,7 +5,7 @@
 Você vai construir, neste repositório (urbiverso/apps.jogo-de-xadrez), o MVP do **Xadrezverso**: um jogo de xadrez web que ensina enquanto você joga, pensando em quem não sabe, mas quer aprender a jogar. Prazo: hoje à noite. Regra de ouro: o app precisa estar funcionando e commitado ao fim de cada etapa. Confira abrindo o app no navegador (no computador e em 375 px de largura), não só pelos testes. Trabalhe localmente e NÃO faça push até eu pedir.
 
 Antes de tudo:
-- Confira se o Node.js e o npm estão instalados numa versão compatível com a versão atual do Vite. Se não estiverem, pare e me explique como instalar a versão LTS pelo instalador do site oficial, sem terminal.
+- Confira se o Node.js e o npm estão instalados numa versão compatível com a versão atual do Vite. Se não estiverem, pare e me explique como instalar a versão LTS pelo instalador do site oficial.
 - Antes do primeiro commit, me mostre o nome e o e-mail que o Git vai usar. Se não for o meu e-mail de trabalho, pergunte qual usar e configure só neste repositório.
 
 Primeiro passo: salve esta especificação em docs/especificacao.md e crie um CLAUDE.md curto com a stack, os princípios e as convenções do projeto. Depois, mostre um plano de até 15 linhas e siga executando sem esperar minha aprovação.
