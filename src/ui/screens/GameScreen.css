@@ -24,7 +24,9 @@
   --game-gap: var(--space-2);
   --game-chip-h: 46px;
   --game-status-h: 1.5rem;
-  --game-thermo-w: 0px;
+  /* The advantage thermometer's column beside the board, and the gap to the board. */
+  --game-thermo-w: 6px;
+  --game-thermo-gap: var(--space-1);
   /* Never smaller than this (30px squares), even if a tiny window has to scroll a little. */
   --game-board-min: 240px;
   --game-alert-glow: 0 0 10px var(--glow-danger);
@@ -56,10 +58,19 @@
   grid-area: bottom;
 }
 
-/* Reserved for the advantage thermometer (stage 3); empty and invisible for now. */
+/* The advantage thermometer (the viewer's, when they use it). The slot keeps its room whatever
+   anyone chose, so turning the feature on or off, or another player's turn, never resizes the
+   board. */
 .game-thermo-slot {
   grid-area: thermo;
   min-width: 0;
+}
+
+/* The private setup of a game between friends covers the screen (PrivateSetupLayer.css): the
+   game behind it stays laid out (and measured) but hidden, and inert (GameScreen.tsx). */
+.game-screen--covered > .game-layout,
+.game-screen--covered > .game-actionbar {
+  visibility: hidden;
 }
 
 .game-board {
@@ -201,29 +212,32 @@
 /* the action bar at the bottom within thumb reach.                                           */
 
 .game-screen--compact .game-layout {
+  /* The thermometer's column comes out of the side padding, and the same room is kept on the
+     right, so the board stays centered (and its size never depends on anyone's settings). */
+  --game-pad-x: max(var(--space-1), var(--game-pad) - var(--game-thermo-w) - var(--game-thermo-gap));
   --game-board: max(
     var(--game-board-min),
     min(
-      var(--game-w) - 2 * var(--game-pad),
+      var(--game-w) - 2 * var(--game-pad-x) - 2 * (var(--game-thermo-w) + var(--game-thermo-gap)),
       var(--game-h) - 2 * var(--game-pad) - 2 * var(--game-chip-h) - var(--game-status-h) - 3 * var(--game-gap)
     )
   );
   display: grid;
   place-items: center;
+  padding-inline: var(--game-pad-x);
 }
 
+/* A thin thermometer column on the left of the board (6 px and a 4 px gap), mirrored by an
+   empty one on the right. */
 .game-screen--compact .game-stage {
-  grid-template-columns: var(--game-board);
+  grid-template-columns: var(--game-thermo-w) var(--game-board) var(--game-thermo-w);
   grid-template-rows: var(--game-chip-h) var(--game-board) var(--game-chip-h) var(--game-status-h);
   grid-template-areas:
-    'top'
-    'board'
-    'bottom'
-    'status';
-}
-
-.game-screen--compact .game-thermo-slot {
-  display: none;
+    '. top .'
+    'thermo board .'
+    '. bottom .'
+    '. status .';
+  column-gap: var(--game-thermo-gap);
 }
 
 .game-actionbar {
@@ -256,11 +270,16 @@
 }
 
 /* "Desfazer" with nothing to take back: aria-disabled instead of disabled, so it keeps the
-   keyboard focus (and screen readers say it is unavailable). It looks and acts disabled. */
+   keyboard focus (and screen readers say it is unavailable). It looks and acts disabled. Its icon
+   and label fade, not the button itself, so the focus ring keeps its full contrast. */
 .game-action[aria-disabled='true'],
 .game-control[aria-disabled='true'] {
-  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.game-action[aria-disabled='true'] > *,
+.game-control[aria-disabled='true'] > * {
+  opacity: 0.5;
 }
 
 .game-action[aria-disabled='true']:active,
@@ -307,23 +326,78 @@
 
   .game-screen--compact .game-layout {
     --game-side-w: clamp(10rem, 28vw, 16rem);
+    padding-inline: var(--game-pad);
     --game-board: max(
       var(--game-board-min),
       min(
         var(--game-h) - 2 * var(--game-pad),
-        var(--game-w) - 2 * var(--game-pad) - var(--game-side-w) - var(--game-gap)
+        var(--game-w) - 2 * var(--game-pad) - var(--game-side-w) - var(--game-thermo-w) - 2 * var(--game-thermo-gap)
       )
     );
   }
 
   .game-screen--compact .game-stage {
-    grid-template-columns: var(--game-side-w) var(--game-board);
-    grid-template-rows: var(--game-chip-h) minmax(0, 1fr) var(--game-chip-h);
+    grid-template-columns: var(--game-side-w) var(--game-thermo-w) var(--game-board);
+    grid-template-rows: var(--game-chip-h) auto minmax(0, 1fr) var(--game-chip-h);
     grid-template-areas:
-      'top board'
-      'status board'
-      'bottom board';
+      'top thermo board'
+      'peek thermo board'
+      'status thermo board'
+      'bottom thermo board';
     height: var(--game-board);
+  }
+
+  /* The mentor's bubble sits in the side column, under the opponent's chip (GameScreen.tsx
+     renders it there): the hint's reason and the narration stay in view beside the board. */
+  .game-screen--compact .game-peek--side {
+    grid-area: peek;
+    height: auto;
+    min-width: 0;
+  }
+
+  .game-screen--compact .game-peek--side .mentor-peek {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    max-width: none;
+    transform: none;
+    animation-name: mentor-peek-in;
+  }
+
+  /* The column is narrow: the light and the chevron go on a first line (with "×" at its end),
+     and the words get the whole width below them. */
+  .game-screen--compact .game-peek--side .mentor-peek-main {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(36px, auto) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .game-screen--compact .game-peek--side .mentor-peek-text {
+    grid-column: 1 / -1;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  .game-screen--compact .game-peek--side .mentor-peek-chevron {
+    grid-area: 1 / 2;
+  }
+
+  .game-screen--compact .game-peek--side .mentor-peek-close {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+  }
+
+  .game-screen--compact .game-peek--side .mentor-peek-status-text {
+    white-space: normal;
+  }
+
+  /* The bar's bubble has no room here (GameScreen.tsx does not render it sideways). */
+  .game-screen--compact .game-peek:not(.game-peek--side) {
+    display: none;
   }
 
   .game-screen--compact .game-status--compact {
@@ -353,7 +427,8 @@
   --game-col-gap: var(--space-6);
   --game-chip-h: 56px;
   --game-thermo-w: 10px;
-  --game-side-min: 272px;
+  /* Wide enough for the four everyday controls two by two (in the smaller type, see below). */
+  --game-side-min: 304px;
   --game-side-max: 360px;
   --game-board: max(
     var(--game-board-min),
@@ -392,6 +467,21 @@
   gap: var(--game-gap);
   min-width: 0;
   min-height: 0;
+  container: game-side / inline-size;
+  /* The move list never gets smaller than its title, the column names, the notation key and one
+     row of moves (the latest stays in view), and keeps about two rows when there is room. */
+  --game-history-min: clamp(12rem, 30%, 13rem);
+}
+
+/* The mentor's card comes first and the move list takes the room left. Only when even the
+   list's minimum is missing (a long "Por quê?", the end-of-game buttons, a short window) does
+   the card scroll inside, never smaller than its title and a line; "Por quê?" and "Dica" then
+   stay at its bottom edge (MentorCard.css). While the game is on (the only time the card has
+   them), windows 700px tall and up leave room for the title, a message and those buttons. */
+.game-side > .game-mentor {
+  flex: 0 1 auto;
+  min-height: 6.5rem;
+  max-height: none;
 }
 
 .game-card {
@@ -412,21 +502,49 @@
 }
 
 .game-history[data-expanded='true'] {
-  flex-grow: 1;
+  flex: 1 1 0;
+  min-height: var(--game-history-min);
 }
 
+/* The four everyday controls go two by two when the column is wide enough for "Virar tabuleiro",
+   so the move list keeps its room; the status and the end-of-game actions take a whole row. */
 .game-controls {
   display: grid;
   flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
   gap: var(--space-2);
   margin-top: auto;
   padding: var(--space-3);
 }
 
+.game-controls > :not(.game-control--half),
+.game-control--half:nth-child(odd of .game-control--half):last-child {
+  grid-column: 1 / -1;
+}
+
 .game-control {
   justify-content: flex-start;
   width: 100%;
+  min-width: 0;
   padding-inline: var(--space-4);
+}
+
+.game-control--half {
+  padding-inline: var(--space-3);
+}
+
+/* A narrower column (a small laptop): still two by two, in a smaller type, rather than four
+   rows that would take the room of the mentor's card and the move list. */
+@container game-side (width < 346px) {
+  .game-controls {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  }
+
+  .game-control--half {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
 }
 
 .game-control:not(.btn-primary) .icon {

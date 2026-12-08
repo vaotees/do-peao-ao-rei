@@ -1,0 +1,31 @@
+/*
+ * Hot-seat private setup (PrivateSetupLayer.tsx): an opaque layer over the whole game screen,
+ * with the curtain's night sky. The game behind it is hidden and inert (.game-screen--covered in
+ * GameScreen.css); the setup card scrolls inside the layer when the screen is short.
+ */
+.game-setup-layer {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-drag) + 1);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(60vmax 42vmax at 50% 12%, color-mix(in srgb, var(--color-nebula-1) 34%, transparent), transparent 70%),
+    radial-gradient(48vmax 34vmax at 86% 96%, color-mix(in srgb, var(--color-nebula-3) 20%, transparent), transparent 70%),
+    var(--color-bg);
+}
+
+/* Centered when it fits; from the top (never cut) when it does not. */
+.game-setup {
+  flex: none;
+  margin-block: auto;
+}
+
+@media (min-width: 600px) {
+  .game-setup-layer {
+    padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  }
+}

@@ -1,6 +1,10 @@
 .dialog {
+  --dialog-pad-top: var(--space-6);
+  --dialog-pad-x: var(--space-5);
+  --dialog-pad-bottom: var(--space-5);
+
   width: min(100%, 27rem);
-  padding: var(--space-6) var(--space-5) var(--space-5);
+  padding: var(--dialog-pad-top) var(--dialog-pad-x) var(--dialog-pad-bottom);
   border-radius: var(--radius-xl);
   background: var(--glass-bg-strong);
   border: 1px solid var(--glass-border);
@@ -44,14 +48,74 @@
   margin-top: var(--space-5);
 }
 
+/* The choices are always in view: when the dialog has to scroll (a phone on its side), they
+   stay at its bottom edge, over the content that scrolls under them. They reach the panel's
+   edges (the negative bottom offset undoes the panel's padding, which sticky positions keep
+   clear of), in the panel's own glass, so nothing shows around them. */
 .dialog-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--dialog-pad-bottom));
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin: var(--space-3) calc(-1 * var(--dialog-pad-x)) calc(-1 * var(--dialog-pad-bottom));
+  padding: var(--space-3) var(--dialog-pad-x) var(--dialog-pad-bottom);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+/* Where the browser can tell, the glass only shows while content is under the choices: a scroll
+   timeline is only active while the panel overflows, and at the end of the scroll the choices
+   are back in their own place. Otherwise the panel's glass would show twice under them. */
+@supports (animation-timeline: scroll()) {
+  .dialog-actions {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: dialog-actions-cover linear both;
+    animation-timeline: scroll(nearest block);
+  }
+}
+
+@keyframes dialog-actions-cover {
+  from,
+  99% {
+    background-color: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  to {
+    background-color: transparent;
+  }
 }
 
 .dialog-actions > .btn {
   flex: 1 1 9.5rem;
+}
+
+/* Short screens (a phone on its side): no decorative emblem, and tighter spacing, so the words
+   and the choices fit (the emblems are aria-hidden: nothing is lost). */
+@media (max-height: 30rem) {
+  .dialog {
+    --dialog-pad-top: var(--space-4);
+    --dialog-pad-x: var(--space-4);
+    --dialog-pad-bottom: var(--space-3);
+  }
+
+  .dialog-media {
+    display: none;
+  }
+
+  .dialog-body {
+    margin-top: var(--space-3);
+  }
+
+  .dialog-actions {
+    margin-top: var(--space-1);
+  }
 }

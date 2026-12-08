@@ -43,8 +43,16 @@
   margin-inline: calc(-1 * var(--space-2));
 }
 
+/* Its panel does not scroll (only the options do): the actions are a plain row, not the
+   sticky footer of the other dialogs (Dialog.css). */
 .new-game-dialog .dialog-actions {
-  margin-top: var(--space-3);
+  position: static;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
 }
 
 /* "Cancelar" and "Começar" side by side down to the narrowest phones. */

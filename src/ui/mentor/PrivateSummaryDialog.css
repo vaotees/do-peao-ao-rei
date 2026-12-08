@@ -1,0 +1,143 @@
+/* "Ver meu resumo" (PrivateSummaryDialog.tsx): a special moment, so the brand magenta leads. */
+
+.private-summary .dialog-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.private-summary-lock {
+  flex: none;
+}
+
+.private-summary-emblem {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-pill);
+  color: var(--color-special);
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--color-special) 30%, transparent),
+    color-mix(in srgb, var(--color-special) 6%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-special) 50%, transparent),
+    0 0 56px -10px color-mix(in srgb, var(--color-special) 80%, transparent);
+}
+
+.private-summary .dialog-body {
+  margin-top: var(--space-4);
+}
+
+.private-summary-body {
+  display: grid;
+  gap: var(--space-3);
+  text-align: start;
+}
+
+.private-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Each card shares the rows of the list, so the numbers line up even when one label takes two
+   lines ("Erros evitados com o mentor"). */
+.private-summary-stat {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+.private-summary-stat dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.private-summary-stat dd {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+
+.private-summary-number {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  font-stretch: var(--stretch-display);
+  line-height: 1;
+}
+
+.private-summary-stat[data-kind='good'] .private-summary-number {
+  color: var(--color-success-text);
+}
+
+.private-summary-stat[data-kind='avoided'] .private-summary-number {
+  color: var(--color-warning-text);
+}
+
+.private-summary-detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.private-summary-lesson {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-special) 40%, var(--glass-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-special) 9%, transparent);
+}
+
+.private-summary-lesson-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-special);
+}
+
+.private-summary-lesson-text {
+  color: var(--color-text);
+  text-wrap: pretty;
+}
+
+.private-summary-empty {
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* "Preparando seu resumo…": shown only when it takes a moment (no flash for a summary that is
+   ready at once). */
+.private-summary-loading {
+  color: var(--color-text-muted);
+  animation: private-summary-loading-in var(--dur-medium) var(--ease-out) var(--dur-slow) both;
+}
+
+@keyframes private-summary-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .private-summary-loading {
+    animation-duration: var(--dur-instant);
+  }
+}

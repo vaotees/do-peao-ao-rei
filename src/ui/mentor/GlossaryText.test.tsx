@@ -1,0 +1,104 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { GLOSSARY } from '../../coach/glossary'
+import { GlossaryChips, GlossaryText } from './GlossaryText'
+import { visibleText } from './testing'
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const bubble = () => document.querySelector<HTMLElement>('.glossary-bubble')
+const description = (button: HTMLElement) =>
+  document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
+
+function renderSentence() {
+  render(
+    <p>
+      <GlossaryText text="Cc7+: garfo! Seu Bispo em a6 ficou pendurado." terms={['garfo', 'peca-pendurada']} />
+    </p>,
+  )
+  return {
+    fork: screen.getByRole('button', { name: 'garfo' }),
+    hanging: screen.getByRole('button', { name: 'pendurado' }),
+  }
+}
+
+describe('GlossaryText', () => {
+  it('turns each term into a button described by its definition', () => {
+    const { fork, hanging } = renderSentence()
+    expect(description(fork)).toBe(`Garfo: ${GLOSSARY.garfo.definition}`)
+    expect(description(hanging)).toBe(`Peça pendurada: ${GLOSSARY['peca-pendurada'].definition}`)
+    // The sentence itself stays whole.
+    expect(visibleText(document.querySelector('p'))).toBe('Cc7+: garfo! Seu Bispo em a6 ficou pendurado.')
+    expect(fork.getAttribute('aria-expanded')).toBe('false')
+    expect(bubble()).toBeNull()
+  })
+
+  it('opens the bubble with a click or tap and closes it with another one', () => {
+    const { fork } = renderSentence()
+    fireEvent.click(fork)
+    expect(fork.getAttribute('aria-expanded')).toBe('true')
+    expect(bubble()?.textContent).toBe(`Garfo${GLOSSARY.garfo.definition}`)
+    // The bubble is visual only: the definition already reaches assistive tech.
+    expect(bubble()?.getAttribute('aria-hidden')).toBe('true')
+    fireEvent.click(fork)
+    expect(bubble()).toBeNull()
+  })
+
+  it('closes with Esc without letting the Esc reach a dialog around it', () => {
+    const outerEsc = vi.fn()
+    document.addEventListener('keydown', outerEsc)
+    const { fork } = renderSentence()
+    fireEvent.click(fork)
+    fireEvent.keyDown(fork, { key: 'Escape' })
+    expect(bubble()).toBeNull()
+    expect(outerEsc).not.toHaveBeenCalled()
+    // Closed: Esc goes on as usual (the dialog may close).
+    fireEvent.keyDown(fork, { key: 'Escape' })
+    expect(outerEsc).toHaveBeenCalledTimes(1)
+    document.removeEventListener('keydown', outerEsc)
+  })
+
+  it('closes on a tap elsewhere and when focus leaves', () => {
+    const { fork, hanging } = renderSentence()
+    fireEvent.click(fork)
+    fireEvent.pointerDown(document.body)
+    expect(bubble()).toBeNull()
+    fireEvent.click(hanging)
+    expect(bubble()?.textContent).toContain('Peça pendurada')
+    fireEvent.blur(hanging)
+    expect(bubble()).toBeNull()
+  })
+
+  it('shows while the mouse hovers the term, with a short grace period', () => {
+    vi.useFakeTimers()
+    const { fork } = renderSentence()
+    fireEvent.pointerEnter(fork, { pointerType: 'mouse' })
+    expect(bubble()).not.toBeNull()
+    fireEvent.pointerLeave(fork, { pointerType: 'mouse' })
+    expect(bubble()).not.toBeNull()
+    act(() => vi.advanceTimersByTime(200))
+    expect(bubble()).toBeNull()
+    // Touch never opens on "hover".
+    fireEvent.pointerEnter(fork, { pointerType: 'touch' })
+    expect(bubble()).toBeNull()
+  })
+})
+
+describe('GlossaryChips', () => {
+  it('lists implied terms as chips with their definitions', () => {
+    render(<GlossaryChips terms={['en-passant']} />)
+    const chip = screen.getByRole('button', { name: 'En passant' })
+    expect(description(chip)).toContain(GLOSSARY['en-passant'].definition)
+    expect(screen.getByText('Glossário:')).toBeTruthy()
+  })
+
+  it('renders nothing without terms, and stays out of reach while pending', () => {
+    const { container, rerender } = render(<GlossaryChips terms={[]} />)
+    expect(container.innerHTML).toBe('')
+    rerender(<GlossaryChips terms={['xeque']} pending />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

@@ -4,7 +4,7 @@
  * mentor help must never leak here). The latest move is highlighted and kept in view.
  * A fixed notation key (the same for everyone) closes the card.
  */
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toNotationRows } from '../../game/notation'
 import { COLOR_NAME_PT } from '../../game/pieceInfo'
 import type { Color, MoveRecord } from '../../game/types'
@@ -58,6 +58,28 @@ export function MoveHistory({
       box.scrollTop = top
     }
   }, [latestPly, expanded])
+
+  // The list's box changes size too (on a desktop the mentor's card above it grows and shrinks,
+  // the window is resized): the latest move stays in view, unless the player scrolled up to read
+  // older moves.
+  const hasMoves = latestPly > 0
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!expanded || !hasMoves || !box || typeof ResizeObserver === 'undefined') return
+    let atEnd = true
+    const onScroll = () => {
+      atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4
+    }
+    const observer = new ResizeObserver(() => {
+      if (atEnd) box.scrollTop = box.scrollHeight
+    })
+    box.addEventListener('scroll', onScroll, { passive: true })
+    observer.observe(box)
+    return () => {
+      observer.disconnect()
+      box.removeEventListener('scroll', onScroll)
+    }
+  }, [expanded, hasMoves])
 
   const cell = (entry: { ply: number; san: string } | undefined) => {
     if (!entry) return <td className="history-move history-move--empty" />

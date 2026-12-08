@@ -1,0 +1,182 @@
+/*
+ * The mentor on phones: the peek bubble above the action bar and the mentor sheet.
+ * The anchor takes no room: the bubble grows upwards from it, over the free space, the status
+ * line and the own chip at most (never over the board).
+ */
+.mentor-peek-anchor {
+  position: relative;
+  z-index: calc(var(--z-drag) - 1); /* above the board's lights, below a dragged piece */
+  flex: none;
+  height: 0;
+}
+
+.mentor-peek {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: min(100% - 2 * var(--space-3), 34rem);
+  margin-inline: auto;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  /* Opaque: the bubble floats over the status line and the own chip, whose text must not
+     ghost through it. A faint wash of the tone keeps it in the glass family. */
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--mentor-tone) 9%, transparent), transparent 60%),
+    var(--color-bg-raised);
+  border: 1px solid color-mix(in srgb, var(--mentor-tone) 38%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md),
+    0 0 30px -12px var(--mentor-tone-glow);
+  animation: mentor-peek-in var(--dur-medium) var(--ease-spring) both;
+}
+
+@keyframes mentor-peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.mentor-peek-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-align: start;
+}
+
+.mentor-peek-main:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+/* Two lines at most: the whole message is one tap away. */
+.mentor-peek-text {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.mentor-peek-chevron {
+  flex: none;
+  color: var(--color-accent);
+  transform: rotate(180deg);
+}
+
+.mentor-peek-close {
+  flex: none;
+}
+
+.mentor-peek-close .icon {
+  color: var(--color-text-muted);
+}
+
+/* "Preparando o mentor…": a small pill, not a message. */
+.mentor-peek--status {
+  width: auto;
+  max-width: calc(100% - 2 * var(--space-3));
+  left: 50%;
+  right: auto;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  border-radius: var(--radius-pill);
+  transform: translateX(-50%);
+  animation-name: mentor-peek-pill-in;
+}
+
+@keyframes mentor-peek-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.97);
+  }
+}
+
+.mentor-peek-status-text {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* ---- Sheet ---- */
+.mentor-sheet-private {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+  margin-top: calc(-1 * var(--space-2));
+  padding-inline-start: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.mentor-sheet-status {
+  color: var(--color-text-muted);
+}
+
+.mentor-sheet-message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mentor-tone) 30%, var(--glass-border));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--mentor-tone) 12%, transparent), transparent 62%),
+    color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+
+.mentor-sheet-settings {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.mentor-sheet-settings:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.mentor-sheet-settings-icon {
+  color: var(--color-accent);
+}
+
+.mentor-sheet-settings-label {
+  flex: 1;
+}
+
+.mentor-sheet-settings-chevron {
+  color: var(--color-text-muted);
+  transform: rotate(-90deg);
+}

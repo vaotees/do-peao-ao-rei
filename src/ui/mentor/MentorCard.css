@@ -1,0 +1,171 @@
+/*
+ * Mentor card (desktop): a floating glass conversation card. The tone (MentorContent.css) tints
+ * the orb, a soft glow in the top corner, the border and one sweep of light along the top edge.
+ */
+.mentor-card {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  min-width: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--mentor-tone) 13%, transparent), transparent 62%),
+    var(--glass-bg);
+  border: 1px solid color-mix(in srgb, var(--mentor-tone) 30%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md),
+    0 0 44px -20px var(--mentor-tone-glow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  transition:
+    border-color var(--dur-medium) var(--ease-out),
+    box-shadow var(--dur-medium) var(--ease-out);
+  animation: mentor-card-in var(--dur-medium) var(--ease-spring) both;
+}
+
+@keyframes mentor-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* The light along the top edge: it sweeps in with every new message and stays as a soft line. */
+.mentor-card-light {
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, transparent, var(--mentor-tone), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: mentor-card-sweep calc(var(--dur-slow) * 2) var(--ease-out) both;
+}
+
+@keyframes mentor-card-sweep {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+}
+
+.mentor-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mentor-card-heading {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mentor-card-title {
+  font-size: var(--text-lg);
+}
+
+/* "Só você vê · pensando…": small mono caps, like the brand's labels. */
+.mentor-card-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.mentor-card-lock {
+  flex: none;
+}
+
+.mentor-card-status {
+  color: var(--color-text-muted);
+}
+
+.mentor-card-tool {
+  flex: none;
+}
+
+.mentor-card-tool:last-child {
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.mentor-card-tool .icon {
+  color: var(--color-text-muted);
+}
+
+.mentor-card-tool:hover .icon {
+  color: var(--color-text);
+}
+
+.mentor-card-body {
+  min-width: 0;
+}
+
+/* Last resort, when the side column is too short for the whole card (a long "Por quê?", the
+   end-of-game buttons, a short window): the card scrolls, and "Por quê?" and "Dica" stay at its
+   bottom edge, over the text scrolling under them. A band of glass hides that text only while
+   the card overflows (a scroll timeline is only active then) and not at the end of its scroll,
+   where the actions are back in their place; browsers without scroll timelines simply scroll. */
+@supports (animation-timeline: scroll()) {
+  .mentor-card .mentor-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-4));
+    z-index: 1;
+    margin-bottom: calc(-1 * var(--space-4));
+    padding-bottom: var(--space-4);
+  }
+
+  /* Clear of the actions' bottom padding, which reaches the card's edge when they stick. */
+  .mentor-card .mentor-actions + .mentor-why {
+    margin-top: var(--space-1);
+  }
+
+  .mentor-card .mentor-actions::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-mask-image: linear-gradient(to bottom, transparent, var(--color-text) var(--space-3));
+    mask-image: linear-gradient(to bottom, transparent, var(--color-text) var(--space-3));
+    opacity: 0;
+    pointer-events: none;
+    animation: mentor-card-actions-cover linear both;
+    animation-timeline: scroll(nearest block);
+  }
+}
+
+@keyframes mentor-card-actions-cover {
+  from,
+  99% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

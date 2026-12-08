@@ -1,0 +1,76 @@
+/*
+ * Advantage thermometer (Thermometer.tsx): ivory for White, graphite for Black (the pieces'
+ * own colors, the same in both themes), a thin outline that reads on either background, a
+ * faint tick in the middle and an azul light where the two shares meet.
+ */
+.thermometer {
+  --thermo-white: var(--piece-white-fill);
+  --thermo-white-shade: var(--piece-white-shade);
+  --thermo-black: var(--piece-black-fill);
+  --thermo-black-shade: var(--piece-black-shade);
+  /* The track's outline: at least 3:1 against the page in both themes (about 6:1), so the whole
+     bar shows even where a share is close to the page's color (White's in Claro, Black's in Noite). */
+  --thermo-edge: var(--color-text-faint);
+  --thermo-middle: var(--color-text-faint);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 4px;
+  min-height: 48px;
+}
+
+.thermometer-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--thermo-black-shade), var(--thermo-black));
+  box-shadow:
+    0 0 0 1px var(--thermo-edge),
+    var(--shadow-sm);
+}
+
+/* White's share, anchored on White's side of the board. */
+.thermometer-white {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--thermo-share) * 100%);
+  background: linear-gradient(90deg, var(--thermo-white), var(--thermo-white-shade));
+  transition: height var(--dur-slow) var(--ease-out);
+}
+
+.thermometer[data-orientation='b'] .thermometer-white {
+  top: 0;
+  bottom: auto;
+}
+
+/* Where the shares meet: a thin line of the mentor's azul light. */
+.thermometer-white::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--glow-hint);
+}
+
+.thermometer[data-orientation='b'] .thermometer-white::after {
+  top: auto;
+  bottom: -1px;
+}
+
+.thermometer-middle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--thermo-middle);
+  opacity: 0.75;
+  transform: translateY(-50%);
+}

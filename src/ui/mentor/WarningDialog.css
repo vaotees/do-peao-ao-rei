@@ -1,0 +1,74 @@
+/* Warning before a risky move (WarningDialog.tsx): a laranja or coral light, the reason, two choices. */
+
+.mentor-warning .dialog-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.mentor-warning-lock {
+  flex: none;
+}
+
+.mentor-warning-emblem {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-pill);
+  color: var(--mentor-tone-text);
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--mentor-tone-glow) 38%, transparent),
+    color-mix(in srgb, var(--mentor-tone-glow) 8%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+    0 0 48px -10px var(--mentor-tone-glow);
+  animation: mentor-warning-glow calc(var(--dur-slow) * 2) var(--ease-out) both;
+}
+
+.mentor-warning-emblem .icon {
+  stroke-width: 2.6;
+}
+
+/* One soft flare when the warning appears (not a loop). */
+@keyframes mentor-warning-glow {
+  0% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      0 0 0 0 var(--mentor-tone-glow);
+  }
+  40% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      0 0 64px 4px var(--mentor-tone-glow);
+  }
+}
+
+.mentor-warning .dialog-description {
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.mentor-warning .dialog-body {
+  margin-top: var(--space-3);
+}
+
+.mentor-warning-extra {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.mentor-warning-chips {
+  justify-content: center;
+  margin-top: 0;
+}
+
+.mentor-warning .mentor-why {
+  width: 100%;
+  text-align: start;
+}

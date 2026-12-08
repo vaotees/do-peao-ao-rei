@@ -1,0 +1,159 @@
+/* Glossary terms inside mentor text, their chips and their bubble (see GlossaryText.tsx). */
+
+/* The word reads as part of the sentence; a dotted azul underline says "there is more here". */
+.glossary-term {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.24em;
+  cursor: help;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.glossary-term:hover,
+.glossary-term[aria-expanded='true'] {
+  color: var(--color-accent);
+  text-decoration-style: solid;
+}
+
+.glossary-term:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ---- Terms the sentence implies without spelling them out ---- */
+.glossary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.glossary-chips[data-pending] {
+  visibility: hidden;
+}
+
+.glossary-chips-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.glossary-term--chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--glass-border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.glossary-term--chip:hover,
+.glossary-term--chip[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+/* ---- The bubble: a small glass card above (or below) the term ---- */
+.glossary-bubble {
+  --glossary-bubble-z: calc(var(--z-modal) + 1); /* above dialogs and sheets, below the curtain */
+
+  position: fixed;
+  z-index: var(--glossary-bubble-z);
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 2 * var(--space-3)));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  /* Opaque, so the text it floats over never ghosts through the definition. */
+  background: var(--color-bg-raised);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+  animation: glossary-bubble-in var(--dur-fast) var(--ease-out) both;
+}
+
+.glossary-bubble::before {
+  content: '';
+  position: absolute;
+  left: var(--glossary-arrow-left);
+  width: 12px;
+  height: 12px;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--glass-border);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.glossary-bubble[data-side='above']::before {
+  bottom: -7px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.glossary-bubble[data-side='below']::before {
+  top: -7px;
+  border-bottom: 0;
+  border-right: 0;
+}
+
+.glossary-bubble-term {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-stretch: var(--stretch-heading);
+  color: var(--color-accent);
+}
+
+.glossary-bubble-text {
+  color: var(--color-text);
+}
+
+@keyframes glossary-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.glossary-bubble[data-side='below'] {
+  animation-name: glossary-bubble-in-below;
+}
+
+@keyframes glossary-bubble-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* First frame: measured off screen, then placed. */
+.glossary-bubble[data-placed='false'] {
+  visibility: hidden;
+  animation: none;
+}

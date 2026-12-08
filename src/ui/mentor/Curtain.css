@@ -1,0 +1,145 @@
+/*
+ * Hot-seat curtain (Curtain.tsx). It is a ModalLayer panel: its layer is lifted to
+ * --z-curtain, above every dialog and sheet, and the panel covers the whole screen with the
+ * brand's night sky (soft, blurry nebula lights).
+ * The cover is fully OPAQUE on purpose: a translucent cover plus backdrop-filter still let the
+ * previous player's help be read wherever the blur is missing (unsupported, "reduce
+ * transparency", or a rendering glitch at the screen edge). Privacy must not depend on it.
+ */
+.modal-layer:has(> .modal-panel.curtain) {
+  z-index: var(--z-curtain);
+  padding: 0;
+}
+
+.modal-layer:has(> .modal-panel.curtain) > .modal-scrim {
+  display: none;
+}
+
+.modal-layer .modal-panel.curtain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  max-height: none;
+  overflow: hidden;
+  background:
+    radial-gradient(60vmax 42vmax at 50% 18%, color-mix(in srgb, var(--color-nebula-1) 42%, transparent), transparent 70%),
+    radial-gradient(48vmax 34vmax at 82% 92%, color-mix(in srgb, var(--color-nebula-3) 26%, transparent), transparent 70%),
+    var(--color-bg);
+  animation: curtain-in var(--dur-medium) var(--ease-out) both;
+}
+
+.modal-layer[data-state='closing'] .modal-panel.curtain {
+  animation: curtain-out var(--dur-medium) var(--ease-in-out) both;
+}
+
+@keyframes curtain-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes curtain-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The whole screen is the button: a tap anywhere continues. */
+.curtain-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Focus shows on the "continue" pill, not around the whole screen. */
+.curtain-button:focus-visible {
+  outline: none;
+}
+
+.curtain-button:focus-visible .curtain-hint {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.curtain-emblem {
+  --curtain-king: 76px;
+
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--glow-hint) 34%, transparent),
+    color-mix(in srgb, var(--glow-hint) 6%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glow-hint) 45%, transparent),
+    0 0 64px -12px var(--glow-hint);
+  animation: curtain-breathe calc(var(--dur-slow) * 6) var(--ease-in-out) infinite alternate;
+}
+
+.curtain-king {
+  width: var(--curtain-king);
+  height: var(--curtain-king);
+}
+
+@keyframes curtain-breathe {
+  from {
+    transform: translateY(2px) scale(0.98);
+  }
+  to {
+    transform: translateY(-4px) scale(1);
+  }
+}
+
+.curtain-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--text-2xl) * 1.3);
+  font-weight: var(--weight-bold);
+  font-stretch: var(--stretch-display);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.curtain-hint {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, var(--glass-border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.curtain-note {
+  max-width: 22rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain-emblem {
+    animation: none;
+  }
+}

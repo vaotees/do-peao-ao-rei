@@ -1,7 +1,7 @@
 /**
  * End-of-game modal: the result, one sentence explaining why, "Jogar de novo" and "Ver
- * tabuleiro" (closes it to review the final position). Stage 4 plugs in more through
- * `extraActions` ("Ver meu resumo") and `children` (celebration, summary teaser).
+ * tabuleiro" (closes it to review the final position). The game screen adds "Ver meu resumo"
+ * through `extraActions`; stage 4 can plug in more through `children` (celebration).
  * The emblem celebrates a winner with gold and sparkles, except the computer: when the human
  * loses, it shows the human's own King in a quiet ring, matching the kind words.
  */
@@ -23,7 +23,7 @@ export interface GameOverDialogProps {
   onPlayAgain: () => void
   /** "Ver tabuleiro", Esc or a click outside. */
   onClose: () => void
-  /** Extra buttons, shown before the default ones. */
+  /** Extra buttons, shown right after "Jogar de novo" (before "Ver tabuleiro"). */
   extraActions?: ReactNode
   /** Extra content under the reason. */
   children?: ReactNode
@@ -60,11 +60,11 @@ export function GameOverDialog({
       initialFocusRef={playAgainRef}
       actions={
         <>
-          {extraActions}
           <button ref={playAgainRef} type="button" className="btn btn-primary" onClick={onPlayAgain}>
             <Icon name="replay" />
             Jogar de novo
           </button>
+          {extraActions}
           <button type="button" className="btn" onClick={onClose}>
             <Icon name="eye" />
             Ver tabuleiro

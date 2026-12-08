@@ -1,0 +1,41 @@
+/* Mentor buttons: the IconButton look (IconButton.css) plus a "busy" dot. */
+
+.mentor-icon-btn {
+  position: relative;
+}
+
+/* A small azul light on the icon's corner while the mentor prepares or thinks. */
+.mentor-busy-dot {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 7px);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--glow-hint);
+  animation: mentor-busy-pulse calc(var(--dur-slow) * 2) var(--ease-in-out) infinite alternate;
+}
+
+.mentor-icon-btn.btn-icon .mentor-busy-dot {
+  top: 6px;
+  left: auto;
+  right: 6px;
+}
+
+@keyframes mentor-busy-pulse {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mentor-busy-dot {
+    animation: none;
+  }
+}

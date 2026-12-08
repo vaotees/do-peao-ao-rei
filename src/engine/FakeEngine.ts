@@ -14,8 +14,13 @@ export interface FakeSearch {
   aborted: boolean
   /** Answers with this best move (one PV line), or "no legal move" for null. */
   reply(move: string | null): void
+  /** Answers with a full result (several lines, real scores). */
+  answer(result: Omit<SearchResult, 'fen'>): void
   fail(error?: Error): void
 }
+
+/** Answers a search at once (see FakeEngine.responder); null leaves it pending for the test. */
+export type FakeResponder = (fen: string, options: SearchOptions) => Omit<SearchResult, 'fen'> | null
 
 interface Deferred {
   promise: Promise<void>
@@ -54,6 +59,11 @@ export class FakeEngine implements Engine {
   autoLoad = true
   /** Searches ignore their AbortSignal: lets tests deliver a stale answer on purpose. */
   ignoreAbort = false
+  /**
+   * When set, every new search is answered at once with its result (a null result leaves the
+   * search pending). Handy for an engine that is asked many things, like the mentor's analysis.
+   */
+  responder: FakeResponder | null = null
   private currentStatus: EngineStatus = 'idle'
   private readonly listeners = new Set<(status: EngineStatus) => void>()
   private progress: number | null = null
@@ -158,6 +168,7 @@ export class FakeEngine implements Engine {
         settled: false,
         aborted: false,
         reply: (move) => settle(() => resolve(resultOf(fen, options, move))),
+        answer: (result) => settle(() => resolve({ ...result, fen })),
         fail: (error = new Error('O motor falhou')) => settle(() => reject(error)),
       }
       this.searches.push(search)
@@ -167,6 +178,8 @@ export class FakeEngine implements Engine {
         return
       }
       signal?.addEventListener('abort', onAbort, { once: true })
+      const answer = this.responder?.(fen, options)
+      if (answer) search.answer(answer)
     })
   }
 

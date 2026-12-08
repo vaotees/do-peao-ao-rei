@@ -26,19 +26,34 @@
  * preselected); "Jogar de novo" restarts the same configuration at once ("Sortear" draws again).
  *
  * Phones (< 960 px): board almost edge to edge, compact chips above and below, a status line and
- * a glass action bar within thumb reach (Desfazer, Virar, Menu). Held sideways, the chips move
- * beside the board and the action bar becomes a rail on the right. Tablets in portrait get
- * larger chips. Desktop: the board and a side column (move list, status and controls as glass
- * cards) centered together, opponent chip above the board and own chip below.
+ * a glass action bar within thumb reach (Desfazer, Dica, Mentor, Menu; "Virar" lives in the
+ * Menu). Held sideways, the chips move beside the board (the mentor's bubble joins them) and the
+ * action bar becomes a rail on the right. Tablets in portrait get larger chips. Desktop: the board and a side column (mentor card,
+ * move list, status and controls as glass cards) centered together, opponent chip above the board
+ * and own chip below.
  *
- * Room kept for the next stages (see GameScreen.css):
- * - `.game-thermo-slot`: the thin vertical advantage thermometer right next to the board;
- * - the top of `.game-side`: the mentor card on desktop (history shrinks to make room);
- * - the action bar: "Dica" and "Mentor" buttons on phones;
- * - useMoveSelection's `beforeMove` (mentor warning). The mentor's private help belongs to the
- *   human seat against the computer (`session.humanColor`).
+ * The private mentor (stage 3, useMentor): help for ONE player at a time, the viewer (see
+ * useGameMentor.ts): the human against the computer; between friends, the side to move once the
+ * hot-seat rules allow it (useHotSeat.ts: a private setup at the start of every game, and the
+ * curtain between turns). Its parts: halos, rings and the hint arrow on the board, the advantage
+ * thermometer beside it (its slot keeps its room whatever anyone chose, so the board never
+ * changes size), the mentor card on desktop, the peek bubble, "Dica" and "Mentor" and the mentor
+ * sheet on phones, the warning before a risky move (useMoveSelection's `beforeMove`), and "Seu
+ * mentor" (the viewer's own settings). Nothing of it renders without a viewer or with every help
+ * off, and the shared parts (move list, chips, status line, announcements, end-of-game dialog)
+ * never carry any of it. "Ver meu resumo" (SummaryFlow) shows each player's private summary.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type RefObject,
+} from 'react'
 import { usePreferences } from '../../app/preferences'
 import { withViewTransition } from '../../app/viewTransition'
 import { PERSONALITIES } from '../../engine/personalities'
@@ -51,9 +66,11 @@ import {
   type GameConfig,
 } from '../../game/config'
 import { COLOR_NAME_PT } from '../../game/pieceInfo'
-import { otherColor, type Color, type GameSnapshot, type Square } from '../../game/types'
+import { otherColor, type Color, type GameSnapshot, type MoveInput, type Square } from '../../game/types'
 import { undoPlies } from '../../game/undo'
 import { useChessGame, type ChessGameApi } from '../../game/useChessGame'
+import { setSeatSettings } from '../../mentor/settingsStore'
+import { useMentor } from '../../mentor/useMentor'
 import { BoardView } from '../board/BoardView'
 import { BottomSheet } from '../components/BottomSheet'
 import { Dialog } from '../components/Dialog'
@@ -81,9 +98,26 @@ import {
 import { MoveHistory } from '../game/MoveHistory'
 import { PlayerChip, type PlayerOutcome } from '../game/PlayerChip'
 import { PromotionPicker } from '../game/PromotionPicker'
+import { SummaryFlow } from '../game/SummaryFlow'
 import { useComputerOpponent, type ComputerOpponent } from '../game/useComputerOpponent'
 import { useMoveSelection, type MoveSelection } from '../game/useMoveSelection'
+import {
+  Curtain,
+  MentorButton,
+  MentorCard,
+  MentorHintButton,
+  MentorIcon,
+  MentorPeek,
+  MentorSettingsSheet,
+  MentorSheet,
+  Thermometer,
+  WarningDialog,
+  type PrivateMentorSetupResult,
+} from '../mentor'
 import { NewGameDialog } from '../setup/NewGameDialog'
+import { PrivateSetupLayer } from './PrivateSetupLayer'
+import { firstFocusable, useMentorPanels, useMentorSeats } from './useGameMentor'
+import { useHotSeat } from './useHotSeat'
 import './GameScreen.css'
 
 export interface GameScreenProps {
@@ -116,6 +150,8 @@ interface Session {
 export const WIDE_LAYOUT_QUERY = '(min-width: 960px)'
 /** Tablets in portrait (and other roomy screens below 960 px): larger chips. Same as the CSS. */
 export const ROOMY_LAYOUT_QUERY = '(min-width: 600px) and (min-height: 600px)'
+/** Phones held sideways (below 960 px): chips, status and the mentor's bubble beside the board. Same as the CSS. */
+export const SIDEWAYS_LAYOUT_QUERY = '(min-aspect-ratio: 6/5)'
 /**
  * Lets the final move land on the board before the end-of-game dialog covers it. Built from the
  * duration tokens (about 0.8 s), so prefers-reduced-motion, which shrinks them, removes the wait.
@@ -165,6 +201,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
 
   const wide = useMediaQuery(WIDE_LAYOUT_QUERY)
   const roomy = useMediaQuery(ROOMY_LAYOUT_QUERY)
+  const sideways = useMediaQuery(SIDEWAYS_LAYOUT_QUERY) && !wide
   const { preferences, toggleTheme } = usePreferences()
   const { announcement, announce } = useAnnouncer()
   const opponent = useComputerOpponent(api, {
@@ -173,7 +210,38 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
     gameId: session.id,
   })
   const playerColors = useMemo(() => (humanColor ? [humanColor] : undefined), [humanColor])
-  const selection = useMoveSelection(api, { playerColors, disabled: opponent.thinking })
+
+  // The private mentor: who is looking now (useGameMentor.ts, useHotSeat.ts).
+  const friendGame = session.config.opponent === 'friend'
+  const hotSeat = useHotSeat({ active: friendGame, gameId: session.id, turn, over: result !== null })
+  const mentorSeats = useMentorSeats(session.config.opponent, humanColor, hotSeat.viewerColor)
+  const { viewer } = mentorSeats
+  // The warning goes through a ref: the mentor needs the selection, and the selection asks it.
+  // Only a viewer who wants warnings gets it, so moves stay synchronous otherwise.
+  const mentorBeforeMove = useRef<(move: MoveInput) => Promise<boolean>>(() => Promise.resolve(true))
+  const selection = useMoveSelection(api, {
+    playerColors,
+    disabled: opponent.thinking || hotSeat.locked,
+    beforeMove: mentorSeats.warningsOn ? (move) => mentorBeforeMove.current(move) : undefined,
+  })
+  const mentor = useMentor({
+    snapshot,
+    viewer,
+    opponent: session.config.opponent,
+    opponentName: perspective?.opponentName,
+    selectedSquare: selection.selectedSquare,
+    gameId: session.id,
+    seats: mentorSeats.seats,
+  })
+  useLayoutEffect(() => {
+    mentorBeforeMove.current = mentor.actions.beforeMove
+  })
+  const { view, actions: mentorActions } = mentor
+  // No viewer, or every help off: nothing of the mentor renders at all.
+  const mentorOn = viewer !== null && view.enabled
+  const panels = useMentorPanels(viewer?.id ?? null)
+  const [summaryOpen, setSummaryOpen] = useState(false)
+
   const gameOver = useGameOverDialog(snapshot)
   useMoveAnnouncements(snapshot, announce, perspective)
   useSelectionAnnouncements(selection, snapshot, announce)
@@ -189,14 +257,47 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
     setRetryPhase('idle')
     setFailedAgain(opponent.status === 'error')
   }
-  // The menu sheet only exists on narrow layouts: going wide closes it for good (it must not
-  // pop open again by itself when the screen gets narrow later).
+  // The menu and mentor sheets only exist on narrow layouts: going wide closes them for good
+  // (they must not pop open again by themselves when the screen gets narrow later).
   if (wide && menuOpen) setMenuOpen(false)
+  if (wide && panels.sheetOpen) panels.closeSheet()
   const layoutRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstMenuItemRef = useRef<HTMLButtonElement>(null)
   const retryButtonRef = useRef<HTMLButtonElement>(null)
+  const mentorButtonRef = useRef<HTMLButtonElement>(null)
+  const mentorControlRef = useRef<HTMLButtonElement>(null)
+  const summaryTriggerRef = useRef<Element | null>(null)
   useSizeVariables(layoutRef, '--game-w', '--game-h')
+
+  // Focus targets, read when something closes (what opened it may be gone by then).
+  const { settingsOpener } = panels
+  const focusTargets = useMemo<Record<'board' | 'settingsReturn' | 'mentorButton' | 'summaryReturn', RefObject<HTMLElement | null>>>(
+    () => ({
+      board: {
+        get current() {
+          return boardEntry(layoutRef.current)
+        },
+      },
+      settingsReturn: {
+        get current() {
+          const opener = settingsOpener.current
+          return firstFocusable(opener, mentorButtonRef.current, mentorControlRef.current, menuButtonRef.current)
+        },
+      },
+      mentorButton: {
+        get current() {
+          return firstFocusable(mentorButtonRef.current, menuButtonRef.current)
+        },
+      },
+      summaryReturn: {
+        get current() {
+          return firstFocusable(summaryTriggerRef.current, menuButtonRef.current, boardEntry(layoutRef.current))
+        },
+      },
+    }),
+    [settingsOpener],
+  )
 
   // Only for the look of "Desfazer": undo() counts on the live game.
   const canUndo = undoPlies(history, humanColor) > 0
@@ -220,6 +321,8 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
     if (!keepOrientation) setOrientation(nextHuman ?? 'w')
     setMenuOpen(false)
     setNewGameOpen(false)
+    panels.closeAll()
+    setSummaryOpen(false)
     setRetryPhase('idle')
     setFailedAgain(false)
     api.reset()
@@ -260,6 +363,8 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
   useEffect(() => {
     if (!focusBoardNext.current) return
     focusBoardNext.current = false
+    // The private setup or the curtain covers the board: they hold the focus now.
+    if (hotSeat.locked) return
     boardEntry(layoutRef.current)?.focus({ preventScroll: true })
   })
 
@@ -328,10 +433,41 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
     setNewGameOpen(true)
   }
 
+  /** "Começar" in NewGameDialog. Opened from the private setup ("Voltar"), the focus has to move on. */
+  function startFromDialog(next: GameConfig) {
+    if (hotSeat.setupOpen) focusBoardNext.current = true
+    startGame(next)
+  }
+
+  /** Both friends chose their mentor. Without the curtain the game starts at once, on the board. */
+  function completeSetup(choice: PrivateMentorSetupResult) {
+    hotSeat.completeSetup(choice)
+    if (!choice.curtain) focusBoardNext.current = true
+  }
+
   function flipBoard() {
     const next = otherColor(orientation)
     setOrientation(next)
     announce(`Tabuleiro virado: ${COLOR_NAME_PT[next]} embaixo.`)
+  }
+
+  function flipFromMenu() {
+    setMenuOpen(false)
+    flipBoard()
+  }
+
+  /** "Seu mentor": the viewer's own settings. `opener` gets the focus back if it can. */
+  function openMentorSettings(opener: Element | null) {
+    setMenuOpen(false)
+    // A click does not focus a button in every browser: then the fallbacks take over.
+    panels.openSettings(opener === document.body ? null : opener)
+  }
+
+  /** "Ver meu resumo" (end of the game). */
+  function openSummary(event: MouseEvent<HTMLElement>) {
+    summaryTriggerRef.current = event.currentTarget
+    setMenuOpen(false)
+    setSummaryOpen(true)
   }
 
   /**
@@ -374,15 +510,31 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
     />
   )
 
+  // The private setup covers the game: hidden and inert behind it (still measured, so the board
+  // keeps its size). Every mentor part below is keyed by the viewer's seat: nothing carries over.
+  const covered = hotSeat.setupOpen
+
   return (
-    <div className={`game-screen ${wide ? 'game-screen--wide' : 'game-screen--compact'}`}>
+    <div
+      className={`game-screen ${wide ? 'game-screen--wide' : 'game-screen--compact'}${covered ? ' game-screen--covered' : ''}`}
+    >
       <h1 className="visually-hidden">Partida de xadrez</h1>
 
-      <div ref={layoutRef} className="game-layout">
+      <div ref={layoutRef} className="game-layout" inert={covered || undefined}>
         <div className="game-stage">
           <div className="game-chip-slot game-chip-slot--top">{chip(otherColor(orientation))}</div>
-          {/* Stage 3: the advantage thermometer lives here, right next to the board. */}
-          <div className="game-thermo-slot" aria-hidden="true" />
+          {/* Keeps its room whatever anyone chose, so the board never changes size. */}
+          <div className="game-thermo-slot">
+            {mentorOn && (
+              <Thermometer
+                key={`thermo-${viewer.id}`}
+                value={view.thermometer}
+                orientation={orientation}
+                enabled={view.settings.thermometer}
+                className="game-thermo"
+              />
+            )}
+          </div>
           <div className="game-board">
             <BoardView
               pieces={snapshot.pieces}
@@ -394,6 +546,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
               movableColor={selection.movableColor}
               onSquareActivate={activateSquare}
               onDragMove={selection.onDragMove}
+              overlays={mentorOn ? view.overlays : undefined}
               label={`Tabuleiro de xadrez, ${COLOR_NAME_PT[orientation]} embaixo`}
               focusResetKey={session.id}
               className="game-board-view"
@@ -423,11 +576,31 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
               className="game-status--compact"
             />
           )}
+          {/* Held sideways, the bubble sits beside the board, under the opponent's chip. */}
+          {mentorOn && sideways && (
+            <MentorPeek
+              key={`peek-${viewer.id}`}
+              view={view}
+              onExpand={panels.openSheet}
+              suppressed={panels.sheetOpen}
+              dismissFocusRef={mentorButtonRef}
+              className="game-peek game-peek--side"
+            />
+          )}
         </div>
 
         {wide && (
           <aside className="game-side" aria-label="Lances e controles">
-            {/* Stage 3: the mentor card goes here, above the move list. */}
+            {mentorOn && (
+              <MentorCard
+                key={`card-${viewer.id}`}
+                view={view}
+                actions={mentorActions}
+                onOpenSettings={() => openMentorSettings(document.activeElement)}
+                headingLevel={2}
+                className="game-mentor"
+              />
+            )}
             <MoveHistory
               className="game-card game-history"
               history={history}
@@ -443,30 +616,62 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
                   Jogar de novo
                 </button>
               )}
-              <button type="button" className="btn game-control" onClick={requestNewGame}>
+              {resultText && (
+                <button type="button" className="btn game-control" onClick={openSummary}>
+                  <MentorIcon name="star" />
+                  Ver meu resumo
+                </button>
+              )}
+              <button type="button" className="btn game-control game-control--half" onClick={requestNewGame}>
                 <Icon name="plus" />
                 Nova partida
               </button>
               <button
                 type="button"
-                className="btn game-control"
+                className="btn game-control game-control--half"
                 onClick={undo}
                 aria-disabled={canUndo ? undefined : true}
               >
                 <Icon name="undo" />
-                Desfazer
+                {/* In a span: when there is nothing to take back, the label fades, not the button. */}
+                <span>Desfazer</span>
               </button>
-              <button type="button" className="btn game-control" onClick={flipBoard}>
+              <button type="button" className="btn game-control game-control--half" onClick={flipBoard}>
                 <Icon name="flip" />
                 Virar tabuleiro
               </button>
+              {viewer && (
+                <button
+                  ref={mentorControlRef}
+                  type="button"
+                  className="btn game-control game-control--half"
+                  aria-haspopup="dialog"
+                  aria-expanded={panels.settingsOpen}
+                  onClick={(event) => openMentorSettings(event.currentTarget)}
+                >
+                  <MentorIcon name="sliders" />
+                  Seu mentor
+                </button>
+              )}
             </div>
           </aside>
         )}
       </div>
 
+      {/* Grows upwards from just above the bar (held sideways, it is beside the board instead). */}
+      {mentorOn && !wide && !sideways && (
+        <MentorPeek
+          key={`peek-${viewer.id}`}
+          view={view}
+          onExpand={panels.openSheet}
+          suppressed={panels.sheetOpen}
+          dismissFocusRef={mentorButtonRef}
+          className="game-peek"
+        />
+      )}
+
       {!wide && (
-        <div className="game-actionbar" role="group" aria-label="Ações da partida">
+        <div className="game-actionbar" role="group" aria-label="Ações da partida" inert={covered || undefined}>
           {resultText && (
             <IconButton
               icon="replay"
@@ -486,17 +691,25 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
             aria-disabled={canUndo ? undefined : true}
             onClick={undo}
           />
-          <IconButton
-            icon="flip"
-            label="Virar"
-            aria-label="Virar tabuleiro"
-            showLabel="stacked"
-            variant="ghost"
-            className="game-action"
-            onClick={flipBoard}
-          />
-          {/* Stage 3: "Dica" and "Mentor" buttons join here; on narrow phones "Virar" then moves into
-              the Menu sheet, so the bar keeps at most four buttons. */}
+          {/* At most four buttons: "Virar" lives in the Menu, and "Dica" leaves when the game is over. */}
+          {mentorOn && !resultText && (
+            <MentorHintButton
+              key={`hint-${viewer.id}`}
+              view={view}
+              onRequestHint={mentorActions.requestHint}
+              className="game-action"
+            />
+          )}
+          {mentorOn && (
+            <MentorButton
+              key={`mentor-${viewer.id}`}
+              ref={mentorButtonRef}
+              view={view}
+              onOpen={panels.openSheet}
+              expanded={panels.sheetOpen}
+              className="game-action"
+            />
+          )}
           <IconButton
             ref={menuButtonRef}
             icon="menu"
@@ -523,6 +736,27 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
           <Icon name="plus" className="game-menu-icon" />
           <span className="game-menu-label">Nova partida</span>
         </button>
+        {resultText && (
+          <button type="button" className="game-menu-item" onClick={openSummary}>
+            <MentorIcon name="star" className="game-menu-icon" />
+            <span className="game-menu-label">Ver meu resumo</span>
+          </button>
+        )}
+        <button type="button" className="game-menu-item" onClick={flipFromMenu}>
+          <Icon name="flip" className="game-menu-icon" />
+          <span className="game-menu-label">Virar tabuleiro</span>
+        </button>
+        {viewer && (
+          <button
+            type="button"
+            className="game-menu-item"
+            aria-haspopup="dialog"
+            onClick={() => openMentorSettings(menuButtonRef.current)}
+          >
+            <MentorIcon name="sliders" className="game-menu-icon" />
+            <span className="game-menu-label">Seu mentor</span>
+          </button>
+        )}
         <MoveHistory
           className="game-menu-history"
           history={history}
@@ -544,13 +778,41 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
         </button>
       </BottomSheet>
 
+      {mentorOn && !wide && (
+        <MentorSheet
+          key={`sheet-${viewer.id}`}
+          open={panels.sheetOpen}
+          onClose={panels.closeSheet}
+          view={view}
+          actions={mentorActions}
+          onOpenSettings={() => openMentorSettings(mentorButtonRef.current)}
+          finalFocusRef={focusTargets.mentorButton}
+        />
+      )}
+
+      {viewer && mentorSeats.settings && (
+        <MentorSettingsSheet
+          key={`settings-${viewer.id}`}
+          open={panels.settingsOpen}
+          onClose={panels.closeSettings}
+          value={mentorSeats.settings}
+          onChange={(next) => setSeatSettings(viewer.id, next)}
+          variant={wide ? 'dialog' : 'sheet'}
+          finalFocusRef={focusTargets.settingsReturn}
+        />
+      )}
+
+      {mentorOn && (
+        <WarningDialog key={`warning-${viewer.id}`} warning={view.warning} onResolve={mentorActions.resolveWarning} />
+      )}
+
       <NewGameDialog
         open={newGameOpen}
         config={session.config}
         inProgress={inProgress}
-        onStart={startGame}
+        onStart={startFromDialog}
         onClose={() => setNewGameOpen(false)}
-        finalFocusRef={wide ? undefined : menuButtonRef}
+        finalFocusRef={wide || covered ? undefined : menuButtonRef}
       />
 
       <Dialog
@@ -598,7 +860,27 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
         perspective={perspective}
         onPlayAgain={playAgain}
         onClose={gameOver.dismiss}
+        extraActions={
+          <button type="button" className="btn" onClick={openSummary}>
+            <MentorIcon name="star" />
+            Ver meu resumo
+          </button>
+        }
       />
+
+      <SummaryFlow
+        open={summaryOpen}
+        onClose={() => setSummaryOpen(false)}
+        seats={mentorSeats.seats}
+        getSummary={mentor.getSummary}
+        finalFocusRef={focusTargets.summaryReturn}
+      />
+
+      {friendGame && (
+        <Curtain open={hotSeat.curtainOpen} turn={turn} onContinue={hotSeat.liftCurtain} finalFocusRef={focusTargets.board} />
+      )}
+
+      {covered && <PrivateSetupLayer key={session.id} onComplete={completeSetup} onCancel={requestNewGame} />}
 
       <LiveRegion announcement={announcement} />
     </div>

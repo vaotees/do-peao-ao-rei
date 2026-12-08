@@ -1,10 +1,15 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render as rtlRender, screen, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeEngines, type FakeEngine, type FakeEngines } from '../../engine/FakeEngine'
 import { PERSONALITIES } from '../../engine/personalities'
 import { ChessGame } from '../../game/chessGame'
 import type { GameConfig } from '../../game/config'
 import type { Square } from '../../game/types'
+import { PRESETS } from '../../mentor/settings'
+import { resetSeatSettingsStore } from '../../mentor/settingsStore'
+import { mentorStorageKey } from '../../mentor/storage'
+import type { SeatId } from '../../mentor/types'
 import type { BoardViewProps } from '../board/types'
 import { SLOW_LOADING_MS } from '../game/useComputerOpponent'
 import { DRAWN_HINT_MS, GameScreen, HINT_MS, RETRY_FEEDBACK_MS } from './GameScreen'
@@ -41,6 +46,39 @@ vi.mock('../board/BoardView', () => ({
     )
   },
 }))
+
+/**
+ * Renders the screen. A game between friends opens with the private mentor setup: it is
+ * completed at once, each player choosing "Sem mentor" (the mentor has its own tests in
+ * GameScreen.mentor.test.tsx).
+ */
+function render(ui: ReactElement) {
+  const result = rtlRender(ui)
+  finishPrivateSetup()
+  return result
+}
+
+/**
+ * Goes through the private setup of a game between friends, when it shows. Each step starts from
+ * the full mentor (never from anyone's last choice), so each player picks "Sem mentor".
+ */
+function finishPrivateSetup() {
+  const layer = document.querySelector<HTMLElement>('.game-setup-layer')
+  if (!layer) return
+  const step = within(layer)
+  fireEvent.click(step.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(step.getByRole('radio', { name: 'Sem mentor' }))
+  fireEvent.click(step.getByRole('button', { name: 'Pronto' }))
+  fireEvent.click(step.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(step.getByRole('radio', { name: 'Sem mentor' }))
+  fireEvent.click(step.getByRole('button', { name: 'Começar a partida' }))
+}
+
+/** "Virar tabuleiro" lives in the Menu on phones. */
+function flipFromMenu() {
+  fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Virar tabuleiro' }))
+}
 
 /** White pawn on e7 about to promote (plus a rook, so a knight promotion is not a draw). */
 const PROMOTION_FEN = '8/4P3/8/8/8/8/k7/4K2R w - - 0 1'
@@ -107,6 +145,12 @@ let configureEngine: (engine: FakeEngine) => void = () => {}
 
 beforeEach(() => {
   localStorage.clear()
+  // Every player here plays without the mentor, and friends without the curtain.
+  for (const seat of ['solo', 'local-w', 'local-b'] satisfies SeatId[]) {
+    localStorage.setItem(mentorStorageKey(seat), JSON.stringify(PRESETS.off))
+  }
+  localStorage.setItem('xv.hotseat.curtain', 'false')
+  resetSeatSettingsStore()
   useWideLayout(false)
   configureEngine = () => {}
   fakes = installFakeEngines((engine) => configureEngine(engine))
@@ -128,8 +172,9 @@ describe('GameScreen on a phone', () => {
     expect(screen.getByRole('grid', { name: 'Tabuleiro de xadrez, Brancas embaixo' })).toBeTruthy()
     const actions = screen.getByRole('group', { name: 'Ações da partida' })
     expect(isUnavailable(within(actions).getByRole('button', { name: 'Desfazer' }))).toBe(true)
-    expect(within(actions).getByRole('button', { name: 'Virar tabuleiro' })).toBeTruthy()
     expect(within(actions).getByRole('button', { name: 'Menu' })).toBeTruthy()
+    // "Virar" lives in the Menu: the bar keeps its room for the mentor's "Dica" and "Mentor".
+    expect(within(actions).queryByRole('button', { name: /Virar/ })).toBeNull()
     // Whose turn it is is also written out, under the bottom chip.
     expect(screen.getByText('Vez das Brancas')).toBeTruthy()
   })
@@ -208,10 +253,12 @@ describe('GameScreen on a phone', () => {
 
   it('flips the board and swaps the chips', () => {
     render(<GameScreen />)
-    fireEvent.click(screen.getByRole('button', { name: 'Virar tabuleiro' }))
+    flipFromMenu()
     expect(screen.getByRole('grid').dataset.orientation).toBe('b')
     expect(chipNames()).toEqual(['Brancas', 'Pretas'])
     expect(announcement()).toBe('Tabuleiro virado: Pretas embaixo.')
+    // The menu closes, and the focus is back on its button.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu' }))
   })
 
   it('opens the menu with the move list in Portuguese notation', () => {
@@ -319,8 +366,11 @@ describe('GameScreen on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Jogar de novo' }))
     expect(squareButton('d8').textContent).toContain('bq')
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    // The pressed button is gone (no result now): the focus goes to the board, not the page.
+    // The pressed button is gone (no result now). Between friends every game starts with the
+    // private mentor setup, which takes the focus; then the focus goes to the board.
     expect(screen.queryByRole('button', { name: 'Jogar de novo' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Dois jogadores, um aparelho' }))
+    finishPrivateSetup()
     expect(document.activeElement).toBe(boardEntry())
   })
 })
@@ -357,6 +407,8 @@ describe('GameScreen on a desktop', () => {
     playAgain.focus()
     fireEvent.click(playAgain)
     expect(pieceOn('d8')).toBe('bq')
+    // The private setup of the new game comes first.
+    finishPrivateSetup()
     expect(document.activeElement).toBe(boardEntry())
   })
 
@@ -427,7 +479,7 @@ describe('GameScreen against the computer', () => {
     expect(chipCaptions()).toEqual(['Computador', 'Pretas'])
     expect(statusLine()).toBe('Sua vez')
     // "Virar" still works.
-    fireEvent.click(screen.getByRole('button', { name: 'Virar tabuleiro' }))
+    flipFromMenu()
     expect(orientation()).toBe('w')
   })
 
@@ -706,8 +758,11 @@ describe('GameScreen against the computer', () => {
     expect(chipNames()).toEqual(['Pretas', 'Brancas'])
     expect(pieceOn('e4')).toBe('')
     expect(announcement()).toBe('Nova partida. As Brancas começam.')
-    // On a phone the focus returns to the Menu button, never to the page.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu' }))
+    // The friends' private setup takes the focus; once done, the Menu button has it on a phone
+    // (never the page).
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Dois jogadores, um aparelho' }))
+    finishPrivateSetup()
+    expect(document.activeElement).toBe(boardEntry())
   })
 
   it('starts a new game when the configuration from outside changes (the URL)', async () => {
@@ -891,6 +946,8 @@ describe('GameScreen against the computer', () => {
     expect(onConfigChange).toHaveBeenCalledWith({ opponent: 'friend' })
     expect(chipNames()).toEqual(['Pretas', 'Brancas'])
     expect(screen.queryByRole('group', { name: 'Está demorando um pouco.' })).toBeNull()
+    // The friends' private setup first, then the board.
+    finishPrivateSetup()
     expect(document.activeElement).toBe(boardEntry())
   })
 

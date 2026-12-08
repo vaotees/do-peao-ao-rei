@@ -1,0 +1,301 @@
+/*
+ * Private mentor settings (MentorSettingsPanel.tsx): large preset cards (two columns when the
+ * panel is wide enough, whatever holds it: a page, a sheet or a dialog) and, for
+ * "Personalizar", one switch per feature.
+ */
+.mentor-settings {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  text-align: start;
+}
+
+.mentor-settings-title {
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}
+
+.mentor-settings-private {
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78em;
+  font-stretch: normal;
+  font-weight: var(--weight-medium);
+}
+
+/* ---- Preset cards ---- */
+.mentor-presets {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mentor-settings-legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.mentor-presets-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@container (min-width: 30rem) {
+  .mentor-presets-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+}
+
+.mentor-preset {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 68px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-medium) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.mentor-preset:hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+.mentor-preset:active {
+  transform: scale(0.985);
+}
+
+.mentor-preset[data-checked] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 10px 30px -14px var(--glow-hint);
+}
+
+/* The radio itself is invisible; the whole card shows its focus. */
+.mentor-preset-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mentor-preset:has(.mentor-preset-input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.mentor-preset-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.mentor-intensity {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+
+.mentor-intensity-bar {
+  width: 5px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-text) 24%, transparent);
+}
+
+.mentor-intensity-bar:nth-child(2) {
+  height: 13px;
+}
+
+.mentor-intensity-bar:nth-child(3) {
+  height: 18px;
+}
+
+.mentor-intensity-bar[data-lit] {
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--glow-hint);
+}
+
+.mentor-preset-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mentor-preset-title {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.mentor-preset-desc {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.mentor-preset-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--color-text) 30%, transparent);
+  border-radius: var(--radius-pill);
+  color: transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.mentor-preset-check .icon {
+  stroke-width: 3;
+}
+
+.mentor-preset[data-checked] .mentor-preset-check {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+/* ---- "Personalizar": one switch per feature ---- */
+.mentor-features {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: mentor-features-in var(--dur-medium) var(--ease-out) both;
+}
+
+/* Each switch fills its row, so two side by side have the same height. */
+.mentor-features > li {
+  display: grid;
+}
+
+/* A wide panel (the desktop dialog): the switches two by two, so "Personalizar" fits the screen
+   with every choice in view. */
+@container (min-width: 34rem) {
+  .mentor-features {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@keyframes mentor-features-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.mentor-feature {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  color: var(--color-text);
+  text-align: start;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.mentor-feature:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.mentor-feature-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mentor-feature-label {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.mentor-feature-desc {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+/* The same switch as the game menu's theme switch. */
+.mentor-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 22%, transparent);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.mentor-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-medium) var(--ease-spring);
+}
+
+[aria-checked='true'] > .mentor-switch {
+  background: var(--color-accent);
+}
+
+[aria-checked='true'] > .mentor-switch::after {
+  background: var(--color-bg-raised);
+  transform: translateX(18px);
+}
+
+/* ---- Privacy note ---- */
+.mentor-settings-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mentor-settings-note-icon {
+  flex: none;
+  color: var(--color-accent);
+}

@@ -1,0 +1,13 @@
+/* "Ver meu resumo" between two friends: whose summary (SummaryFlow.tsx). */
+.summary-chooser {
+  width: min(100%, 24rem);
+}
+
+/* The two players side by side; "Cancelar" on its own line under them. */
+.summary-chooser .dialog-actions > .btn {
+  flex: 1 1 8rem;
+}
+
+.summary-chooser .dialog-actions > .summary-chooser-cancel {
+  flex-basis: 100%;
+}

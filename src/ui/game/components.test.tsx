@@ -43,6 +43,47 @@ describe('MoveHistory', () => {
     expect(body.hidden).toBe(false)
   })
 
+  it('keeps the latest move in view when the list box resizes, unless the player scrolled up', () => {
+    const observers: Array<() => void> = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      render(<MoveHistory history={historyOf('e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6')} />)
+      const box = document.querySelector<HTMLElement>('.history-scroll')!
+      Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 300 })
+      Object.defineProperty(box, 'clientHeight', { configurable: true, value: 100 })
+      expect(observers).toHaveLength(1)
+
+      // At the end (nothing scrolled by hand): a smaller box still shows the latest move.
+      box.scrollTop = 0
+      observers[0]()
+      expect(box.scrollTop).toBe(300)
+
+      // The player scrolled up to read older moves: a resize leaves the list where it is.
+      box.scrollTop = 40
+      fireEvent.scroll(box)
+      observers[0]()
+      expect(box.scrollTop).toBe(40)
+
+      // Back at the end: followed again.
+      box.scrollTop = 200
+      fireEvent.scroll(box)
+      box.scrollTop = 150
+      observers[0]()
+      expect(box.scrollTop).toBe(300)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('has a friendly empty state that says who starts', () => {
     const { rerender } = render(<MoveHistory history={[]} sideToMove="w" />)
     expect(screen.getByText('Nenhum lance ainda. As Brancas começam.')).toBeTruthy()
@@ -258,7 +299,12 @@ describe('GameOverDialog', () => {
         'Empate por afogamento: as Pretas não podem mexer nenhuma peça, mas o Rei delas não está em xeque.',
       ),
     ).toBeTruthy()
-    expect(within(dialog).getByRole('button', { name: 'Ver meu resumo' })).toBeTruthy()
+    // Right after the main action.
+    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Jogar de novo',
+      'Ver meu resumo',
+      'Ver tabuleiro',
+    ])
   })
 
   it('renders nothing before the game ends', () => {

@@ -1,0 +1,35 @@
+/* In-game mentor settings: wider than the default dialog (the switches of "Personalizar" go two
+   by two, with room for their descriptions), text aligned to the start. */
+.dialog.mentor-settings-dialog {
+  width: min(100%, 46rem);
+  padding-top: var(--space-5);
+  text-align: start;
+}
+
+.mentor-settings-dialog .dialog-title {
+  font-size: var(--text-xl);
+}
+
+.mentor-settings-dialog .dialog-body {
+  margin-top: var(--space-4);
+}
+
+.mentor-settings-dialog .dialog-actions {
+  justify-content: flex-end;
+}
+
+.mentor-settings-dialog .dialog-actions > .btn {
+  flex: 0 1 12rem;
+}
+
+.mentor-settings-sheet .sheet-body {
+  gap: var(--space-4);
+}
+
+.mentor-settings-done {
+  width: 100%;
+}
+
+.mentor-settings-dialog .mentor-settings-done {
+  width: auto;
+}
