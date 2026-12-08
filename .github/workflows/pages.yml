@@ -1,0 +1,63 @@
+# Publica o Xadrezverso no GitHub Pages a cada push no main (ou manualmente).
+# Endereço final: https://urbiverso.github.io/apps.jogo-de-xadrez/
+# Antes da primeira vez, um administrador precisa ativar o Pages:
+# Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Só uma publicação por vez; a que estiver em andamento termina.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Testar e gerar o site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Preparar o Node.js (LTS)
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências (copia o Stockfish para public/stockfish)
+        run: npm ci
+
+      - name: Rodar os testes
+        run: npm test
+
+      - name: Gerar o site (base /apps.jogo-de-xadrez/)
+        run: npm run build
+
+      - name: Configurar o Pages
+        uses: actions/configure-pages@v6
+
+      - name: Enviar o site gerado
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Publicar
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
