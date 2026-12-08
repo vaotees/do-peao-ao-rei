@@ -84,6 +84,27 @@ describe('MoveHistory', () => {
     }
   })
 
+  it('folds the notation key behind a button when asked (short windows)', () => {
+    const { rerender } = render(<MoveHistory history={historyOf('e4', 'e5', 'Qh5')} foldLegend />)
+    expect(screen.queryByRole('list', { name: 'Letras das peças' })).toBeNull()
+    const key = screen.getByRole('button', { name: 'Letras das peças' })
+    expect(key.getAttribute('aria-expanded')).toBe('false')
+    const legend = document.getElementById(key.getAttribute('aria-controls')!)!
+    expect(legend.hidden).toBe(true)
+    fireEvent.click(key)
+    expect(key.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('list', { name: 'Letras das peças' })).toBe(legend)
+    // The moves stay as they are: only the key folds.
+    expect(screen.getByRole('cell', { name: 'Dh5' })).toBeTruthy()
+    fireEvent.click(key)
+    expect(legend.hidden).toBe(true)
+
+    // Without foldLegend, the key is always there and there is no button.
+    rerender(<MoveHistory history={historyOf('e4', 'e5', 'Qh5')} />)
+    expect(screen.queryByRole('button', { name: 'Letras das peças' })).toBeNull()
+    expect(screen.getByRole('list', { name: 'Letras das peças' }).hidden).toBe(false)
+  })
+
   it('has a friendly empty state that says who starts', () => {
     const { rerender } = render(<MoveHistory history={[]} sideToMove="w" />)
     expect(screen.getByText('Nenhum lance ainda. As Brancas começam.')).toBeTruthy()
@@ -112,9 +133,21 @@ describe('PlayerChip', () => {
     expect(chip.querySelector('.player-chip-advantage')).toBeNull()
   })
 
-  it('shows the result at the end', () => {
-    render(<PlayerChip color="b" name="Pretas" isTurn={false} captured={[]} advantage={0} outcome="won" />)
-    expect(screen.getByText('Venceu!')).toBeTruthy()
+  it('shows the result at the end, in words that fit every name (a plural color too)', () => {
+    const { rerender } = render(
+      <PlayerChip color="b" name="Pretas" isTurn={false} captured={[]} advantage={0} outcome="won" />,
+    )
+    const chip = screen.getByRole('group', { name: 'Pretas' })
+    // "Pretas Vitória!", never "Pretas Venceu!" (a verb in the singular after a plural name).
+    expect(chip.querySelector('.player-chip-badge')?.textContent).toBe('Vitória!')
+    expect(chip.textContent).not.toContain('Venceu')
+
+    rerender(<PlayerChip color="b" name="Pretas" isTurn={false} captured={[]} advantage={0} outcome="draw" />)
+    expect(chip.querySelector('.player-chip-badge')?.textContent).toBe('Empate')
+
+    // A loss gets no badge, even with the King in check (the mated side).
+    rerender(<PlayerChip color="b" name="Pretas" isTurn={false} inCheck captured={[]} advantage={0} outcome="lost" />)
+    expect(chip.querySelector('.player-chip-badge')).toBeNull()
   })
 
   it('groups equal pieces even when they are not next to each other', () => {

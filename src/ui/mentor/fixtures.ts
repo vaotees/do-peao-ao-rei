@@ -71,7 +71,7 @@ export const SAMPLE_WARNINGS = {
   danger: {
     move: { from: 'g2', to: 'g4' },
     message: {
-      text: 'Cuidado: depois desse lance, as Pretas dão xeque-mate com a Dama em h4. Escolha outro lance para proteger seu Rei.',
+      text: 'Depois desse lance, as Pretas dão xeque-mate com a Dama em h4. Escolha outro lance para proteger seu Rei.',
       tone: 'danger',
       terms: ['xeque-mate'],
       why: 'Se o seu Peão for para g4, a Dama das Pretas vai para h4 e dá xeque, e seu Rei não tem como escapar.',

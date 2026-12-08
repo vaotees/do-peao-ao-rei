@@ -8,6 +8,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sounds, type SoundName } from '../../audio/sounds'
 import { installFakeEngines, type FakeEngines } from '../../engine/FakeEngine'
 import type { PvLine, Score, SearchOptions, SearchResult } from '../../engine/types'
 import { ChessGame } from '../../game/chessGame'
@@ -203,6 +204,16 @@ async function liftCurtain(title: string) {
   await flush(400)
 }
 
+/** Records the sounds the screen plays (instead of playing them). */
+function recordSounds(): SoundName[] {
+  const played: SoundName[] = []
+  vi.spyOn(sounds, 'play').mockImplementation((name) => {
+    played.push(name)
+    return () => {}
+  })
+  return played
+}
+
 const setupLayer = () => {
   const layer = document.querySelector<HTMLElement>('.game-setup-layer')
   if (!layer) throw new Error('the private setup is not showing')
@@ -368,6 +379,23 @@ describe('Two friends on one device', () => {
     await flush()
     expect(pieceOn('d2')).toBe('wp')
     expect(mentorParts()).toEqual(NO_MENTOR)
+  })
+
+  it("no sound tells anyone about the other player's help: the warning is silent", async () => {
+    const played = recordSounds()
+    render(<GameScreen config={FRIENDS} />)
+    privateSetup({ curtain: false, white: 'Mentor completo', black: 'Sem mentor' })
+    await flush()
+    await move('f2', 'f3')
+    await move('e7', 'e5')
+    // 2.g4 allows a mate: White's own mentor warns, without a sound Black would hear.
+    await move('g2', 'g4')
+    const warning = screen.getByRole('alertdialog', { name: 'Cuidado com esse lance' })
+    expect(played).toEqual(['move', 'move'])
+    fireEvent.click(within(warning).getByRole('button', { name: 'Jogar mesmo assim' }))
+    await flush(400)
+    expect(pieceOn('g4')).toBe('wp')
+    expect(played).toEqual(['move', 'move', 'move'])
   })
 
   it.each([
@@ -699,6 +727,23 @@ describe('Against the computer', () => {
     expect(seen).toEqual(expected)
   })
 
+  it('the warning has its own sound against the computer, once', async () => {
+    const played = recordSounds()
+    const seen = await observe(PRESETS.full)
+    expect(seen.warning).toBe(true)
+    expect(played.filter((name) => name === 'warning')).toHaveLength(1)
+    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Cuidado com esse lance' })).getByRole('button', { name: 'Escolher outro lance' }))
+    await flush(400)
+    expect(played.filter((name) => name === 'warning')).toHaveLength(1)
+  })
+
+  it('without warnings there is no warning sound either', async () => {
+    const played = recordSounds()
+    await observe({ ...PRESETS.full, warnings: false })
+    expect(played).not.toContain('warning')
+    expect(played).toContain('move')
+  })
+
   it('"Sem mentor" leaves no mentor UI at all, and the computer still answers', async () => {
     const seen = await observe(PRESETS.off)
     expect(seen).toEqual(Object.fromEntries(Object.keys(EVERYTHING).map((part) => [part, false])))
@@ -746,6 +791,39 @@ describe('Against the computer', () => {
     await flush()
     expect(buttonsNamed('Dispensar mensagem')).toHaveLength(0)
     expect(document.activeElement).toBe(wide ? screen.getByRole('heading', { name: 'Seu mentor' }) : screen.getByRole('button', { name: 'Mentor' }))
+  })
+
+  it.each([
+    ['phone', false],
+    ['desktop', true],
+  ])('while another screen shows, the mentor says nothing, and repeats nothing on return (%s)', async (_, wide) => {
+    useLayout(wide)
+    saveSettings('solo', PRESETS.full)
+    // Every live region on the page: the game's own, and the mentor's (card or bubble) on <body>.
+    const liveTexts = () => [...document.querySelectorAll('[aria-live]')].map((el) => el.textContent ?? '').filter(Boolean)
+    const { rerender } = render(<GameScreen config={CALMO_WHITE} />)
+    await flush(10)
+    await move('e2', 'e4')
+    await flush(10)
+    expect(liveTexts().some((text) => text.startsWith('Mentor:'))).toBe(true)
+
+    // Another screen shows: every region empties at once, and the computer's answer, which lands
+    // meanwhile, is not announced.
+    rerender(<GameScreen config={CALMO_WHITE} hidden />)
+    expect(liveTexts()).toEqual([])
+    fakes.latest('opponent')!.latestPending()!.reply('d7d5')
+    await flush(3000)
+    expect(pieceOn('d5')).toBe('bp')
+    expect(mentorMessage()).toContain('d5')
+    expect(liveTexts()).toEqual([])
+
+    // Back on screen: nothing said meanwhile comes back, what comes next is said.
+    rerender(<GameScreen config={CALMO_WHITE} />)
+    await flush(10)
+    expect(liveTexts()).toEqual([])
+    await move('g1', 'f3')
+    await flush(10)
+    expect(liveTexts().some((text) => text.startsWith('Mentor:'))).toBe(true)
   })
 
   it('held sideways, the mentor’s words stay in view beside the board, next to the hint’s arrow', async () => {

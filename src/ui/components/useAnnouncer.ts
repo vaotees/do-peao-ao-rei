@@ -14,3 +14,17 @@ export function useAnnouncer(): { announcement: Announcement; announce: (text: s
   }, [])
   return { announcement, announce }
 }
+
+/** What a live region says while it must stay quiet: nothing. */
+export const QUIET: Announcement = { id: -1, text: '' }
+
+/**
+ * `announcement`, or nothing while `quiet` (its screen is hidden while another one shows): the
+ * region empties at once, and what was said meanwhile is not repeated when it may speak again,
+ * only what comes after.
+ */
+export function useQuietAnnouncement(announcement: Announcement, quiet: boolean): Announcement {
+  const [quietThrough, setQuietThrough] = useState(-1)
+  if (quiet && quietThrough !== announcement.id) setQuietThrough(announcement.id)
+  return !quiet && announcement.id > quietThrough ? announcement : QUIET
+}

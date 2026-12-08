@@ -1,0 +1,228 @@
+/*
+ * Home screen: a full-screen hero. Phones stack the turning board over the text; desktop (and
+ * phones held sideways) put the text on the left and the board, the hero, on the right.
+ * The screen scrolls on its own only when a small window cannot hold it (320 px phones).
+ */
+
+.home-screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.home-hero {
+  /* Edge of the 3D board: phones give it about a third of the height. */
+  --home-board: clamp(190px, min(64vw, 33dvh), 330px);
+  --home-copy-gap: var(--space-4);
+
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-areas:
+    'visual'
+    'copy';
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  row-gap: var(--space-2);
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: 0 max(var(--space-4), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom))
+    max(var(--space-4), env(safe-area-inset-left));
+}
+
+/* A game in progress adds a third button ("Continuar partida" and "Nova partida"): on phones a
+   slightly smaller board and tighter text keep everything on one screen (375 x 812). */
+.home-hero--resume {
+  --home-board: clamp(180px, min(56vw, 28dvh), 330px);
+  --home-copy-gap: var(--space-3);
+}
+
+.home-visual {
+  display: grid;
+  grid-area: visual;
+  place-items: center;
+  width: 100%;
+}
+
+.home-board {
+  --hero-size: var(--home-board);
+}
+
+.home-copy {
+  display: flex;
+  grid-area: copy;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--home-copy-gap);
+  width: 100%;
+  max-width: 34rem;
+  text-align: center;
+}
+
+.home-title {
+  font-size: var(--text-hero);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The brand's orange accent, like the numbers in its "01 · A virada" labels. */
+.home-title-dot {
+  color: var(--color-highlight);
+}
+
+.home-subtitle {
+  max-width: 30rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  text-wrap: pretty;
+}
+
+.home-actions {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 22rem;
+  margin-top: var(--space-1);
+}
+
+.home-action {
+  width: 100%;
+  min-height: 50px;
+  font-size: var(--text-md);
+}
+
+/*
+ * The chips and "Sobre". The chips' explanation opens under this row, over the page, so "Sobre"
+ * is never under the chips: beside them when both fit, otherwise on a line above them
+ * (wrap-reverse). Nothing moves when the explanation opens or closes, so no tap or click on
+ * "Sobre" is lost to it.
+ */
+.home-more {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-2);
+  width: 100%;
+  max-width: 25rem;
+  margin-top: var(--space-1);
+}
+
+/* The explanation spans the whole row, not only the chips: the row is its anchor. */
+.home-more > .home-chips {
+  position: static;
+  width: auto;
+}
+
+/* Discreet, but still a full-size tap target. Beside the chips, it lines up with them, not with
+   their "Ajuda opcional" label (`end` ignores the row's wrap-reverse). */
+.home-about {
+  align-self: end;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.home-about:hover {
+  color: var(--color-text);
+  text-decoration-color: currentColor;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Desktop, and phones or tablets held sideways: text on the left, the board on the right.    */
+
+@media (min-width: 960px), (min-width: 600px) and (min-aspect-ratio: 5/4) {
+  .home-hero {
+    --home-board: clamp(240px, min(34vw, 58dvh), 520px);
+    --home-copy-gap: var(--space-5);
+
+    grid-template-areas: 'copy visual';
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    justify-items: stretch;
+    column-gap: var(--space-6);
+    padding: var(--space-5) max(var(--space-6), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom))
+      max(var(--space-6), env(safe-area-inset-left));
+  }
+
+  .home-copy {
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .home-subtitle {
+    font-size: var(--text-lg);
+  }
+
+  /* One row; with a game in progress the third button goes to a second row when the text
+     column is too narrow for three. */
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
+    max-width: none;
+  }
+
+  .home-action {
+    width: auto;
+    padding-inline: var(--space-6);
+  }
+
+  /* As wide as the chips and "Sobre" side by side. */
+  .home-more {
+    justify-content: flex-start;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .home-chips {
+    --chips-justify: flex-start;
+  }
+}
+
+/* Phones held sideways (a short screen): a smaller board and title, so the buttons show without
+   scrolling (812 x 375). */
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .home-hero {
+    --home-board: clamp(150px, min(26vw, 60dvh), 520px);
+    --home-copy-gap: var(--space-3);
+
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    padding: var(--space-3) max(var(--space-5), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom))
+      max(var(--space-5), env(safe-area-inset-left));
+  }
+
+  .home-title {
+    font-size: min(var(--text-hero), 12dvh);
+  }
+
+  .home-subtitle {
+    font-size: var(--text-md);
+  }
+
+  .home-action {
+    min-height: var(--tap-target);
+  }
+
+  .home-more {
+    margin-top: 0;
+  }
+}

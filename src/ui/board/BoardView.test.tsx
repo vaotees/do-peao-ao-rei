@@ -219,6 +219,21 @@ describe('BoardView: structure and accessibility', () => {
     expect(secondWave).not.toBe(firstWave)
   })
 
+  it('plays a checkmate as its finale: slow motion and one more, stronger wave', () => {
+    const fools = ['f3', 'e5', 'g4']
+    const { container, update } = setup({ pieces: after(fools) })
+    update({ pieces: after([...fools, 'Qh4#']), lastMove: { from: 'd8', to: 'h4' }, checkSquare: 'e1', checkmate: true })
+    expect(container.querySelector('.board')?.classList.contains('board--checkmate')).toBe(true)
+    expect(container.querySelectorAll('.board-check-wave')).toHaveLength(3)
+    // The Queen keeps its element: it slides (slowly, by the stylesheet) to h4.
+    expect(spriteAt(container, 7, 4)?.classList.contains('board-piece--moving')).toBe(true)
+    // A plain check has the usual two waves, and no finale.
+    update({ pieces: after(fools), checkmate: false, checkSquare: null })
+    update({ checkSquare: 'e1' })
+    expect(container.querySelector('.board')?.classList.contains('board--checkmate')).toBe(false)
+    expect(container.querySelectorAll('.board-check-wave')).toHaveLength(2)
+  })
+
   it('renders hint arrows as an SVG layer', () => {
     const { container } = setup({ overlays: { arrows: [{ from: 'g1', to: 'f3', kind: 'hint' }] } })
     expect(container.querySelectorAll('.board-arrows .board-arrow--hint')).toHaveLength(1)

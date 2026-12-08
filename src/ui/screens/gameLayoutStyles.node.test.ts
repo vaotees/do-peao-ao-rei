@@ -6,7 +6,9 @@
  *   centered whatever anyone chose;
  * - desktop: the side column is never narrower than the four everyday controls two by two, so
  *   they never stack in four rows that take the room of the mentor's card;
- * - the card's "Por quê?" and "Dica" stay at its bottom edge when it has to scroll.
+ * - the card's "Por quê?" and "Dica" stay at its bottom edge when it has to scroll;
+ * - short desktop windows (under 700 px of height) give the mentor's card room, and nothing
+ *   jumps at 700 px.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -14,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 const game = readFileSync(new URL('./GameScreen.css', import.meta.url), 'utf8')
 const card = readFileSync(new URL('../mentor/MentorCard.css', import.meta.url), 'utf8')
 const tokens = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8')
+const screenSource = readFileSync(new URL('./GameScreen.tsx', import.meta.url), 'utf8')
 
 const REM = 16
 
@@ -77,5 +80,32 @@ describe('Game screen layout styles', () => {
     expect(valueOf(actions, 'position')).toBe('sticky')
     // Sticky offsets keep clear of the card's padding: undoing it puts the band on the edge.
     expect(valueOf(actions, 'bottom')).toBe(`calc(-1 * ${valueOf(rule(card, '.mentor-card'), 'padding')})`)
+  })
+
+  it('gives the mentor card room on short windows, and nothing jumps at 700 px', () => {
+    // The same query in the CSS and in GameScreen (which folds the notation key).
+    const query = screenSource.match(/SHORT_LAYOUT_QUERY = '([^']+)'/)![1]
+    const start = game.indexOf(`@media ${query} {`)
+    expect(start).toBeGreaterThan(-1)
+    expect(query).toBe('(max-height: 699px)')
+
+    // The padding and the gap shrink with the window's height: 12 px and 8 px at 600 px, and
+    // the regular values again at 700 px.
+    const regular = rule(game, '.game-screen--wide .game-layout')
+    const short = rule(game, '.game-screen--wide .game-layout', start)
+    const at = (value: string, height: number) => {
+      const [, min, slope, offset, max] = value.match(/^clamp\((var\(--[\w-]+\)), ([\d.]+)dvh - ([\d.]+)px, (var\(--[\w-]+\))\)$/)!
+      return Math.min(px(max), Math.max(px(min), (parseFloat(slope) * height) / 100 - parseFloat(offset)))
+    }
+    for (const property of ['--game-pad', '--game-gap']) {
+      expect(at(valueOf(short, property), 700)).toBeCloseTo(px(valueOf(regular, property)))
+    }
+    expect(at(valueOf(short, '--game-pad'), 600)).toBe(12)
+    expect(at(valueOf(short, '--game-gap'), 600)).toBe(8)
+
+    // The move list's minimum is smaller there (the notation key is folded).
+    const regularMin = valueOf(rule(game, '.game-side'), '--game-history-min').match(/^clamp\(([\d.]+rem),/)![1]
+    expect(px(valueOf(rule(game, '.game-screen--wide .game-side', start), '--game-history-min'))).toBeLessThan(px(regularMin))
+    expect(valueOf(rule(game, '.game-screen--wide .game-controls', start), 'padding')).toBe('var(--game-gap)')
   })
 })

@@ -43,9 +43,10 @@ function groupPieces(pieces: readonly PieceSymbol[]): [PieceSymbol, number][] {
   return [...counts]
 }
 
+// "Vitória!" (a noun) reads right after every name: "Você", "Calmo", "Brancas", "Pretas".
 const BADGES: Record<PlayerOutcome | 'check', { text: string; tone: string } | null> = {
   check: { text: 'Xeque!', tone: 'danger' },
-  won: { text: 'Venceu!', tone: 'gold' },
+  won: { text: 'Vitória!', tone: 'gold' },
   draw: { text: 'Empate', tone: 'neutral' },
   lost: null,
 }

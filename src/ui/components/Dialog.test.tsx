@@ -84,6 +84,38 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('when two open at once, the top one is usable and the other waits behind it', () => {
+    function Pair() {
+      const [first, setFirst] = useState(true)
+      const [second, setSecond] = useState(true)
+      const closeButton = (name: string, close: () => void) => (
+        <button type="button" onClick={close}>
+          {name}
+        </button>
+      )
+      return (
+        <>
+          <Dialog open={first} onClose={() => setFirst(false)} title="Primeiro" actions={closeButton('Fechar o primeiro', () => setFirst(false))} />
+          <Dialog open={second} onClose={() => setSecond(false)} title="Segundo" actions={closeButton('Fechar o segundo', () => setSecond(false))} />
+        </>
+      )
+    }
+    const { container } = render(<Pair />)
+    const isInert = (name: string) => screen.getByRole('dialog', { name }).closest('.modal-layer')?.hasAttribute('inert')
+    expect(isInert('Segundo')).toBe(false)
+    expect(isInert('Primeiro')).toBe(true)
+    expect(container.hasAttribute('inert')).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar o segundo' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar o segundo' }))
+    expect(isInert('Primeiro')).toBe(false)
+    expect(container.hasAttribute('inert')).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar o primeiro' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar o primeiro' }))
+    expect(container.hasAttribute('inert')).toBe(false)
+  })
+
   it('ignores Esc when it is not dismissible', () => {
     const onClose = vi.fn()
     render(<Harness dismissible={false} onClose={onClose} />)

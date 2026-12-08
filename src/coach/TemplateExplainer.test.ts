@@ -206,7 +206,7 @@ describe('TemplateExplainer.warn', () => {
   it('explains an allowed mate with the reply, in words', () => {
     const facts = analyzeMove(FOOLS, 'g4', { bestScore: { kind: 'cp', value: -60 }, moveScore: { kind: 'mate', moves: -1 }, pv: ['g2g4', 'd8h4'] })
     const msg = explainer.warnNow(facts)
-    expect(msg.text).toBe('Cuidado: depois desse lance, as Pretas dão xeque-mate com a Dama em h4. Escolha outro lance para proteger seu Rei.')
+    expect(msg.text).toBe('Depois desse lance, as Pretas dão xeque-mate com a Dama em h4. Escolha outro lance para proteger seu Rei.')
     expect(msg.why).toBe('Se o seu Peão for para g4, a Dama das Pretas vai para h4 e dá xeque, e seu Rei não tem como escapar.')
     expect(msg.tone).toBe('danger')
   })
@@ -256,15 +256,27 @@ describe('TemplateExplainer.warn', () => {
       analyzeMove('k7/2K5/8/8/8/8/8/1Q6 w - - 0 1', 'b1b6', { bestScore: { kind: 'mate', moves: 2 }, moveScore: { kind: 'cp', value: 0 }, pv: ['b1b6'] }),
     )
     expect(first.text).toBe(
-      'Cuidado: esse lance deixa o Rei das Pretas afogado, e a partida termina empatada. Aqui existe um xeque-mate em 2 lances: tente encontrá-lo!',
+      'Esse lance deixa o Rei das Pretas afogado, e a partida termina empatada. Aqui existe um xeque-mate em 2 lances: tente encontrá-lo!',
     )
     expect(first.why).toBe('Depois desse lance, as Pretas não estariam em xeque, mas não teriam nenhum lance permitido.')
     expect(first.terms).toEqual(['afogamento'])
     const second = explainer.warnNow(
       analyzeMove('3k4/8/3K4/8/8/8/8/7Q w - - 0 1', 'h1c6', { bestScore: { kind: 'mate', moves: 1 }, moveScore: { kind: 'cp', value: 0 }, pv: ['h1c6'] }),
     )
-    expect(second.text).toMatch(/^Cuidado: esse lance deixa o Rei das Pretas afogado, e a partida termina empatada\./)
+    expect(second.text).toMatch(/^Esse lance deixa o Rei das Pretas afogado, e a partida termina empatada\./)
     for (const msg of [first, second]) expect(`${msg.text} ${msg.why}`).not.toMatch(/pontos?/)
+  })
+
+  it('never starts with "Cuidado:" again: the warning dialog title already says it', () => {
+    const allowsMate = explainer.warnNow(analyzeMove(FOOLS, 'g4', { bestScore: { kind: 'cp', value: -60 }, moveScore: { kind: 'mate', moves: -1 }, pv: ['g2g4'] }))
+    expect(allowsMate.text).toMatch(/^Depois desse lance, as Pretas conseguem forçar um xeque-mate em 1 lance\./)
+    const draw = explainer.warnNow(analyzeMove('4k3/8/8/8/8/8/3r4/4K3 w - - 0 1', 'Kxd2'))
+    expect(draw.text).toBe('Com esse lance, a partida termina empatada.')
+    const mated = explainer.warnNow(
+      analyzeMove(FOOLS, 'g4', { bestScore: { kind: 'cp', value: -60 }, moveScore: { kind: 'mate', moves: -1 }, pv: ['g2g4', 'd8h4'] }),
+    )
+    const stalemate = explainer.warnNow(analyzeMove('k7/2K5/8/8/8/8/8/1Q6 w - - 0 1', 'b1b6'))
+    for (const msg of [allowsMate, draw, mated, stalemate]) expect(msg.text).not.toMatch(/cuidado/i)
   })
 
   it('a missed mate in one is said as a mate, never as hundreds of points', () => {

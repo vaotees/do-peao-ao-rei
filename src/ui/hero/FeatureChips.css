@@ -1,0 +1,273 @@
+/* Semáforo · Radar · Mentor: three glass chips, each with a tiny light, and a bubble that explains. */
+
+.feature-chips {
+  --chips-gap: var(--space-2);
+  --chips-justify: center;
+  --chips-caret: 10px;
+  --chips-caret-x: 50%;
+  --chips-pulse: calc(var(--dur-slow) * 3);
+  /* Space between the chips and their bubble, and how far the bubble slides down as it opens. */
+  --chips-tip-gap: var(--space-3);
+  --chips-tip-slide: var(--space-2);
+
+  position: relative;
+  width: 100%;
+  max-width: 25rem;
+}
+
+/* "Ajuda opcional": a small mono label above the chips, lined up with them. */
+.feature-chips-title {
+  display: flex;
+  justify-content: var(--chips-justify);
+  margin: 0 0 var(--space-2);
+}
+
+.feature-chips-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: var(--chips-justify);
+  gap: var(--chips-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-chips-item {
+  display: flex;
+}
+
+/* Sized by their content (all three fit on one line from 340 px; they wrap below that). */
+.feature-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap-target);
+  padding: 0 calc(var(--space-3) - 2px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.feature-chip[data-open] {
+  background: var(--glass-bg-strong);
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--glass-border));
+}
+
+/* ---------- The explanation bubble, under the chips, with a caret at the open chip ---------- */
+
+/* Over the page (it moves nothing), spanning the nearest positioned ancestor: the chips, or a
+   wider row the page puts around them. Never above the chips: the main buttons are there. */
+.feature-chip-tip {
+  position: absolute;
+  top: calc(100% + var(--chips-tip-gap));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  /* When it opens below the visible part of the screen, scrolling stops a gap short of the edge.
+     The slide is added because the bubble is measured as it starts, a slide higher than it lands. */
+  scroll-margin-bottom: calc(var(--chips-tip-gap) + var(--chips-tip-slide));
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  animation: feature-tip-in var(--dur-medium) var(--ease-out) both;
+}
+
+.feature-chip-tip[hidden] {
+  display: none;
+}
+
+.feature-chip-tip::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--chips-caret) / -2 - 1px);
+  left: var(--chips-caret-x);
+  width: var(--chips-caret);
+  height: var(--chips-caret);
+  margin-left: calc(var(--chips-caret) / -2);
+  border-top: 1px solid var(--glass-border);
+  border-left: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  transform: rotate(45deg);
+}
+
+/* An invisible part of the bubble over the gap up to the chips, so the mouse can travel from a
+   chip to the bubble without closing it (WCAG 1.4.13). */
+.feature-chip-tip::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: calc(var(--chips-tip-gap) + 1px);
+  z-index: -1;
+}
+
+/* The room the bubbles took under the chips, scroll margin included (set by FeatureChips.tsx; it
+   only grows). It stays after a bubble closes, so a screen that scrolled to show one does not
+   jump back when it closes, and nothing moves under the next tap or click. Empty until then. */
+.feature-chips::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + var(--chips-tip-gap));
+  left: 0;
+  width: 1px;
+  height: var(--chips-room, 0px);
+  pointer-events: none;
+}
+
+@keyframes feature-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--chips-tip-slide) * -1));
+  }
+}
+
+/* ---------- Tiny visuals ---------- */
+
+.chip-visual {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip-visual i {
+  display: block;
+}
+
+/* Semáforo: the three halo colors (bom, ok, perigo). */
+.chip-visual--semaforo {
+  gap: 3px;
+}
+
+.chip-light {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.chip-light--good {
+  background: var(--color-success);
+  box-shadow: 0 0 6px var(--glow-success);
+}
+
+.chip-light--ok {
+  background: var(--color-warning);
+  box-shadow: 0 0 6px var(--glow-warning);
+}
+
+.chip-light--bad {
+  background: var(--color-danger);
+  box-shadow: 0 0 6px var(--glow-danger);
+}
+
+/* Radar: a danger ring with a pulse leaving it. */
+.chip-visual--radar {
+  width: 16px;
+  height: 16px;
+}
+
+.chip-radar-ring,
+.chip-radar-pulse {
+  position: absolute;
+  inset: 1px;
+  border: 2px solid var(--color-danger);
+  border-radius: 50%;
+}
+
+.chip-radar-ring {
+  box-shadow: 0 0 6px var(--glow-danger);
+}
+
+.chip-radar-pulse {
+  opacity: 0;
+  animation: chip-radar-pulse var(--chips-pulse) var(--ease-out) infinite;
+}
+
+@keyframes chip-radar-pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* Mentor: a speech bubble that is typing. */
+.chip-visual--mentor {
+  gap: 2px;
+  width: 22px;
+  height: 15px;
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) calc(var(--radius-sm) / 4);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.chip-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: chip-typing var(--chips-pulse) var(--ease-in-out) infinite;
+}
+
+.chip-dot:nth-child(2) {
+  animation-delay: calc(var(--chips-pulse) / 6);
+}
+
+.chip-dot:nth-child(3) {
+  animation-delay: calc(var(--chips-pulse) / 3);
+}
+
+@keyframes chip-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-radar-pulse,
+  .chip-dot {
+    animation: none;
+  }
+
+  .chip-dot {
+    opacity: 1;
+  }
+}

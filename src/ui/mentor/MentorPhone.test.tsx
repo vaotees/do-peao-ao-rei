@@ -152,6 +152,22 @@ describe('MentorPeek', () => {
     rerender(<MentorPeek view={fakeMentorView({ message: SAMPLE_MESSAGES.hint })} onExpand={vi.fn()} suppressed />)
     expect(liveText()).toBe(`Mentor: ${SAMPLE_MESSAGES.hint.text}`)
   })
+
+  it('says nothing while quiet (its screen hidden), and repeats nothing of it afterwards', () => {
+    const peek = (message: keyof typeof SAMPLE_MESSAGES, quiet: boolean) => (
+      <MentorPeek view={fakeMentorView({ message: SAMPLE_MESSAGES[message] })} onExpand={vi.fn()} quiet={quiet} />
+    )
+    const { rerender } = render(peek('fork', false))
+    expect(liveText()).toBe(`Mentor: ${SAMPLE_MESSAGES.fork.text}`)
+    rerender(peek('fork', true))
+    expect(liveText()).toBe('')
+    rerender(peek('hint', true))
+    expect(liveText()).toBe('')
+    rerender(peek('hint', false))
+    expect(liveText()).toBe('')
+    rerender(peek('hanging', false))
+    expect(liveText()).toBe(`Mentor: ${SAMPLE_MESSAGES.hanging.text}`)
+  })
 })
 
 describe('MentorSheet', () => {

@@ -144,6 +144,16 @@
   flex: 1 1 10rem;
 }
 
+/* "A partida atual vai terminar." (the setup screen, with a game in progress): a line of its own
+   over the buttons, on the side of "Começar a partida", in the attention tone. */
+.private-setup-note {
+  flex: 1 0 100%;
+  color: var(--color-warning-text);
+  font-weight: var(--weight-medium);
+  text-align: end;
+  text-wrap: balance;
+}
+
 @media (min-width: 600px) {
   .private-setup-actions > .btn {
     flex: 0 1 12rem;
@@ -153,4 +163,10 @@
 .private-setup-handover .private-setup-actions {
   justify-content: center;
   width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .private-setup-step-body {
+    animation: none;
+  }
 }

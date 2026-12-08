@@ -1,0 +1,133 @@
+/*
+ * Mini-board of "Como as peças andam": a window of the board (5 x 5 or 7 x 7) in the same
+ * materials as the game board. Reachable squares get a light: a soft azul glow and a dot with
+ * 3:1 or more against its square (a ring around the piece on a capture).
+ */
+
+.mini-board {
+  --mini-bezel: clamp(4px, 2.2cqi, 9px);
+  --mini-radius: var(--radius-md);
+  --mini-stroke: max(2px, 0.7cqi);
+  --mini-glow: var(--glow-hint);
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--mini-cols) / var(--mini-rows);
+  padding: var(--mini-bezel);
+  container-type: inline-size;
+  border-radius: var(--mini-radius);
+  background: var(--glass-bg-strong);
+  box-shadow:
+    0 0 0 1px var(--color-board-frame),
+    var(--shadow-md);
+}
+
+.mini-board-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.mini-board-squares {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--mini-cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--mini-rows), minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: calc(var(--mini-radius) - var(--mini-bezel));
+}
+
+.mini-square--light {
+  background: var(--color-square-light);
+}
+
+.mini-square--dark {
+  background: var(--color-square-dark);
+}
+
+.mini-cell {
+  position: absolute;
+  left: calc(var(--col) * 100% / var(--mini-cols));
+  top: calc(var(--row) * 100% / var(--mini-rows));
+  width: calc(100% / var(--mini-cols));
+  height: calc(100% / var(--mini-rows));
+}
+
+/* The piece's own square: the selection tint of the game board. */
+.mini-origin {
+  background: var(--color-square-selected);
+  box-shadow: inset 0 0 0 var(--mini-stroke) color-mix(in srgb, var(--color-aurora-cyan) 70%, transparent);
+}
+
+/* ---------- Lights on the reachable squares ---------- */
+
+.mini-light {
+  --mini-mark: var(--color-move-dot-on-light);
+}
+
+.mini-light--on-dark {
+  --mini-mark: var(--color-move-dot-on-dark);
+}
+
+.mini-light::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--mini-glow) 62%, transparent) 0%,
+    color-mix(in srgb, var(--mini-glow) 30%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.mini-light::after {
+  content: '';
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  background: var(--mini-mark);
+}
+
+/* A capture: a ring hugging the square, around the piece that can be taken. */
+.mini-light--capture::after {
+  inset: 3%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 76%,
+    var(--mini-mark) 80%,
+    var(--mini-mark) 93%,
+    transparent 99%
+  );
+}
+
+/* ---------- Pieces ---------- */
+
+.mini-piece {
+  z-index: 1;
+}
+
+.mini-piece--mover {
+  z-index: 2;
+}
+
+.mini-lift {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 85%;
+}
+
+.mini-glyph {
+  width: 100%;
+  height: 100%;
+  padding: 6%;
+}
+
+@media (forced-colors: active) {
+  .mini-board {
+    forced-color-adjust: none;
+  }
+}

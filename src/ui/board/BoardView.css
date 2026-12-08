@@ -18,6 +18,11 @@
   --board-dur-wave: calc(var(--dur-slow) + var(--dur-medium) + var(--dur-instant)); /* ~880ms */
   --board-dur-pulse: calc(var(--dur-slow) * 3); /* ~1.6s ambient pulses */
   --board-dur-flow: calc(var(--dur-slow) * 3.6); /* ~1.9s light flowing along an arrow */
+  /* Checkmate in slow motion: the same factors as finale.ts (MATE_SLOW_MOTION, MATE_WAVE_STRETCH). */
+  --board-mate-slow: 2.5;
+  --board-mate-stretch: 1.4;
+  --board-dur-mate-slide: calc(var(--dur-move) * var(--board-mate-slow)); /* ~450ms */
+  --board-dur-mate-wave: calc(var(--board-dur-wave) * var(--board-mate-stretch)); /* ~1.2s */
 
   /* Ink that stays dark in both themes (badge icons, the lifted piece's shadow). */
   --board-ink: var(--color-on-primary);
@@ -580,6 +585,41 @@
   animation-delay: var(--dur-fast);
 }
 
+/* ---------- Checkmate in slow motion: the mating move glides in, then the mated King's glow
+   flares up and three stronger waves roll out from it (finale.ts) ---------- */
+
+.board--checkmate .board-piece {
+  transition-duration: var(--board-dur-mate-slide);
+}
+
+/* A piece taken by the mating move dissolves just as slowly. */
+.board--checkmate .board-piece--leaving .board-piece-glyph {
+  animation-duration: calc(var(--board-dur-dissolve) * var(--board-mate-slow));
+}
+
+/* The glow waits for the mating move to land, then flares and stays. */
+.board--checkmate .board-check::before {
+  inset: -26%;
+  animation: board-mate-flare var(--board-dur-mate-wave) var(--ease-out) var(--board-dur-mate-slide) both;
+}
+
+.board--checkmate .board-check-wave {
+  border-width: calc(var(--board-stroke) * 2);
+  box-shadow:
+    0 0 3cqi var(--glow-danger),
+    inset 0 0 2cqi var(--glow-danger);
+  /* Invisible until the mating move lands (no backwards fill). */
+  animation: board-mate-wave var(--board-dur-mate-wave) var(--ease-out) var(--board-dur-mate-slide) forwards;
+}
+
+.board--checkmate .board-check-wave--echo {
+  animation-delay: calc(var(--board-dur-mate-slide) + var(--dur-medium));
+}
+
+.board--checkmate .board-check-wave--last {
+  animation-delay: calc(var(--board-dur-mate-slide) + var(--dur-medium) * 2);
+}
+
 /* ---------- Hint arrows of light ---------- */
 
 .board-arrows {
@@ -786,6 +826,39 @@
   }
 }
 
+@keyframes board-mate-wave {
+  0% {
+    opacity: 1;
+    transform: scale(0.55);
+  }
+
+  60% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(3.6);
+  }
+}
+
+@keyframes board-mate-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
 @keyframes board-arrow-draw {
   from {
     stroke-dashoffset: 1;
@@ -823,6 +896,7 @@
   }
 
   .board-check::before,
+  .board--checkmate .board-check::before,
   .board-halo--pending::before,
   .board-halo::before,
   .board-ring::before,

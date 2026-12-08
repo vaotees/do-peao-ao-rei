@@ -1,0 +1,252 @@
+/*
+ * "Nova partida" (SetupScreen.tsx): the screen's title over one step at a time. The steps reuse
+ * the private setup's look (PrivateMentorSetup.css: .private-setup, its eyebrow, title and
+ * actions), so step 1 and every step-2 card match.
+ *   - Tablets and desktop: one card per step, always from the same height: the tallest step 1
+ *     centered when it fits, from the top (never cut) when it does not; the screen scrolls on
+ *     its own. A choice that changes the step's height never moves what is under the pointer.
+ *   - Phones (and short windows, like a phone held sideways): no card around the step, so the
+ *     options get the whole width; the step fills the screen.
+ * On every size the step's buttons stay in view: when the step is taller than the screen, they
+ * stick to its bottom (within thumb reach on phones) in a bar the options scroll under. The bar
+ * has the color of what is around it, so it only shows as a thin line when nothing is under it.
+ */
+
+.setup-screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keyboard focus never hides under the bar of buttons. */
+  scroll-padding-bottom: calc(var(--tap-target) + var(--space-7) + env(safe-area-inset-bottom));
+}
+
+/* The bar also says "A partida atual vai terminar." (a game in progress): a line taller. */
+.setup-screen:has(.private-setup-note) {
+  scroll-padding-bottom: calc(var(--tap-target) + var(--space-7) + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.setup-screen-page {
+  /* The height of the tallest step 1 (the computer's options) on this layout, rounded up
+     (measured: 793 to 799 px from 600 to 959 px wide). */
+  --setup-step-one: 50rem;
+
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 40rem;
+  /* Starts at the same height whatever the step shows: the tallest step 1 centered when the
+     screen has room for it, the top when it has not. Centered on its own content, the page would
+     move each time a choice changes its height ("Amigo" shortens step 1, "Personalizar"
+     lengthens step 2), and the cards under the pointer with it. */
+  margin-inline: auto;
+  margin-block: max(0px, (100dvh - var(--app-header-h) - env(safe-area-inset-top) - var(--setup-step-one)) / 2) 0;
+  padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right)) max(var(--space-6), env(safe-area-inset-bottom))
+    max(var(--space-5), env(safe-area-inset-left));
+}
+
+.setup-screen-title {
+  padding-inline: var(--space-1);
+  font-size: var(--text-2xl);
+  text-wrap: balance;
+}
+
+.setup-screen-panel[hidden] {
+  display: none;
+}
+
+/* The card is the step, as wide as the page allows. Nearly opaque, so the bar of buttons can
+   match it; `clip` (not `hidden`, which would stop the bar from sticking) keeps the bar inside
+   the card's round corners. */
+.setup-screen-panel.private-setup {
+  width: 100%;
+  padding-bottom: var(--space-2);
+  overflow: clip;
+  background: var(--glass-bg-strong);
+}
+
+.setup-screen-panel .private-setup-handover {
+  padding-bottom: 0;
+}
+
+/* The bar of buttons: from edge to edge of the card, stuck to the bottom of the screen while
+   the step scrolls under it. */
+.setup-screen-panel .private-setup-actions {
+  --setup-bar-inset: var(--space-6);
+
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: stretch;
+  width: auto;
+  margin: var(--space-2) calc(var(--setup-bar-inset) * -1) 0;
+  padding: var(--space-4) var(--setup-bar-inset);
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Phones and short windows: the step is the page; the bar spans the screen.                  */
+
+@media (max-width: 599px), (max-height: 500px) {
+  .setup-screen-page {
+    --setup-gutter-left: max(var(--space-4), env(safe-area-inset-left));
+    --setup-gutter-right: max(var(--space-4), env(safe-area-inset-right));
+
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 auto;
+    padding: var(--space-2) var(--setup-gutter-right) 0 var(--setup-gutter-left);
+  }
+
+  .setup-screen-title {
+    padding-inline: 0;
+  }
+
+  .setup-screen-step-two {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .setup-screen-panel.private-setup:not([hidden]) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-2) 0 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .setup-screen-panel .private-setup-step-body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  /* The handover's few lines sit in the middle of the screen. */
+  .setup-screen-panel .private-setup-handover {
+    align-items: center;
+  }
+
+  .setup-screen-panel .private-setup-handover > .private-setup-eyebrow {
+    margin-top: auto;
+  }
+
+  .setup-screen-panel .private-setup-actions {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    margin: auto calc(var(--setup-gutter-right) * -1) 0 calc(var(--setup-gutter-left) * -1);
+    padding: var(--space-3) var(--setup-gutter-right) max(var(--space-3), env(safe-area-inset-bottom))
+      var(--setup-gutter-left);
+    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  }
+
+  /* With "A partida atual vai terminar.", the bar wraps: the line above, the buttons under it. */
+  .setup-screen-panel .private-setup-actions:has(> .private-setup-note) {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  /* "Voltar" takes its size, the main action the rest: both fit on one line from 320 px. */
+  .setup-screen-panel .private-setup-actions > .btn {
+    flex: 1 1 auto;
+    padding-inline: var(--space-4);
+  }
+
+  .setup-screen-panel .private-setup-actions > .btn-primary {
+    flex-grow: 2;
+  }
+}
+
+/* Short and wide (a phone held sideways): the bar still spans the screen (the page is narrower);
+   the buttons keep a comfortable size, centered. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .setup-screen-panel .private-setup-actions {
+    justify-content: center;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+  }
+
+  .setup-screen-panel .private-setup-actions > .btn {
+    flex: 0 1 12rem;
+  }
+
+  .setup-screen-panel .private-setup-note {
+    text-align: center;
+  }
+}
+
+/* Wide enough (tablets, desktop, a phone held sideways): the three personalities side by side,
+   cards like the two above, so step 1 fits a laptop screen without scrolling. The in-game
+   "Nova partida" dialog keeps one row each. */
+@container opponent-setup (width >= 30rem) {
+  .setup-screen-opponent .setup-personalities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .setup-screen-opponent .setup-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    padding-inline-end: calc(var(--space-3) + 22px);
+  }
+
+  .setup-screen-opponent .setup-row .setup-check {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+
+  /* The three cards share the tallest one's height: the texts stay at the top. */
+  .setup-screen-opponent .setup-row .setup-texts {
+    flex: none;
+  }
+}
+
+/* Desktop: a wider page, so each choice reads on fewer lines. */
+@media (min-width: 960px) {
+  .setup-screen-page {
+    /* Measured: 742 to 745 px. */
+    --setup-step-one: 47rem;
+
+    max-width: 48rem;
+  }
+}
+
+/* Desktop windows of a laptop's height: a little less room around the page, and the two
+   "Contra quem?" cards become rows side by side, so step 1 fits 1024 x 768 without scrolling. */
+@media (min-width: 960px) and (max-height: 860px) {
+  .setup-screen-page {
+    /* Measured: 695 to 698 px. */
+    --setup-step-one: 44rem;
+
+    padding-block: var(--space-4) var(--space-5);
+  }
+
+  .setup-screen-opponent .setup-card {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .setup-screen-opponent .setup-card .setup-check {
+    position: static;
+  }
+}

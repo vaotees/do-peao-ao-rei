@@ -2,7 +2,8 @@
  * Collapsible move list in Portuguese notation (R, D, T, B, C; pawns without a letter).
  * It shows the moves and nothing else: no annotations, icons or marks of any kind (private
  * mentor help must never leak here). The latest move is highlighted and kept in view.
- * A fixed notation key (the same for everyone) closes the card.
+ * A fixed notation key (the same for everyone) closes the card; on short windows it folds behind
+ * a small button (foldLegend), so the mentor's card keeps its room.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toNotationRows } from '../../game/notation'
@@ -30,6 +31,8 @@ export interface MoveHistoryProps {
   defaultExpanded?: boolean
   /** Level of the heading that wraps the toggle button. */
   headingLevel?: 2 | 3
+  /** The notation key folds behind a "Letras das peças" button (desktop windows under 700 px of height). */
+  foldLegend?: boolean
   className?: string
 }
 
@@ -38,10 +41,13 @@ export function MoveHistory({
   sideToMove,
   defaultExpanded = true,
   headingLevel = 2,
+  foldLegend = false,
   className,
 }: MoveHistoryProps) {
   const [expanded, setExpanded] = useState(defaultExpanded)
+  const [legendOpen, setLegendOpen] = useState(false)
   const bodyId = useId()
+  const legendId = useId()
   const scrollRef = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => toNotationRows(history), [history])
   const latestPly = history.length
@@ -81,6 +87,16 @@ export function MoveHistory({
     }
   }, [expanded, hasMoves])
 
+  const legend = (id: string, hidden: boolean) => (
+    <ul id={id} className="history-legend" aria-label="Letras das peças" hidden={hidden}>
+      {LEGEND.map(([letter, name]) => (
+        <li key={name}>
+          {letter && <span className="history-legend-letter">{letter}</span>} {name}
+        </li>
+      ))}
+    </ul>
+  )
+
   const cell = (entry: { ply: number; san: string } | undefined) => {
     if (!entry) return <td className="history-move history-move--empty" />
     const isLatest = entry.ply === latestPly
@@ -92,7 +108,11 @@ export function MoveHistory({
   }
 
   return (
-    <section className={className ? `history ${className}` : 'history'} data-expanded={expanded}>
+    <section
+      className={className ? `history ${className}` : 'history'}
+      data-expanded={expanded}
+      data-fold-legend={foldLegend || undefined}
+    >
       <Heading className="history-heading">
         <button
           type="button"
@@ -155,13 +175,23 @@ export function MoveHistory({
             </div>
           </>
         )}
-        <ul className="history-legend" aria-label="Letras das peças">
-          {LEGEND.map(([letter, name]) => (
-            <li key={name}>
-              {letter && <span className="history-legend-letter">{letter}</span>} {name}
-            </li>
-          ))}
-        </ul>
+        {foldLegend ? (
+          <div className="history-key">
+            <button
+              type="button"
+              className="history-key-toggle"
+              aria-expanded={legendOpen}
+              aria-controls={legendId}
+              onClick={() => setLegendOpen((open) => !open)}
+            >
+              Letras das peças
+              <Icon name="chevron-down" size={16} className="history-key-chevron" />
+            </button>
+            {legend(legendId, !legendOpen)}
+          </div>
+        ) : (
+          legend(legendId, false)
+        )}
       </div>
     </section>
   )

@@ -6,8 +6,9 @@
  * Phones:   MentorPeek (just above the action bar), MentorSheet, MentorHintButton and
  *           MentorButton (thumb bar), Thermometer.
  * Anywhere: WarningDialog, MentorSettingsPanel / MentorSettingsSheet, Curtain,
- *           PrivateMentorSetup (hot-seat start), PrivateSummaryDialog ("Ver meu resumo"),
- *           GlossaryText (any text with glossary terms).
+ *           PrivateMentorSetup and CurtainSwitch (hot-seat start, in the game or on the setup
+ *           screen), PrivateSummaryDialog ("Ver meu resumo"), GlossaryText (any text with
+ *           glossary terms).
  */
 export { Curtain, type CurtainProps } from './Curtain'
 export { GlossaryChips, GlossaryTerm, GlossaryText, type GlossaryTextProps } from './GlossaryText'
@@ -19,7 +20,8 @@ export { MentorIcon, type MentorIconName } from './MentorIcon'
 export { MentorPeek, MentorSheet, type MentorPeekProps, type MentorSheetProps } from './MentorPhone'
 export { MentorSettingsPanel, type MentorSettingsPanelProps } from './MentorSettingsPanel'
 export { MentorSettingsSheet, type MentorSettingsSheetProps } from './MentorSettingsSheet'
-export { PrivateMentorSetup, type PrivateMentorSetupProps, type PrivateMentorSetupResult } from './PrivateMentorSetup'
+export { CurtainSwitch, PrivateMentorSetup } from './PrivateMentorSetup'
+export type { CurtainSwitchProps, PrivateMentorSetupProps, PrivateMentorSetupResult, PrivateSetupStep } from './PrivateMentorSetup'
 export { PrivateSummaryDialog, type PrivateSummaryDialogProps } from './PrivateSummaryDialog'
 export { Thermometer, type ThermometerProps } from './Thermometer'
 export { WarningDialog, type WarningDialogProps } from './WarningDialog'

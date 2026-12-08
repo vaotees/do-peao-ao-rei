@@ -20,6 +20,8 @@ export type IconName =
   | 'users'
   | 'dice'
   | 'check'
+  | 'sound-on'
+  | 'sound-off'
 
 const PATHS: Record<IconName, ReactNode> = {
   undo: (
@@ -92,6 +94,20 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  // A speaker with its waves (sound on) or with a cross (sound off): they show the current state.
+  'sound-on': (
+    <>
+      <path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </>
+  ),
+  'sound-off': (
+    <>
+      <path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z" />
+      <path d="m16 9.5 5 5M21 9.5l-5 5" />
+    </>
+  ),
 }
 
 export interface IconProps {

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GLOSSARY } from '../../coach/glossary'
 import { GlossaryChips, GlossaryText } from './GlossaryText'
@@ -70,6 +70,47 @@ describe('GlossaryText', () => {
     expect(bubble()?.textContent).toContain('Peça pendurada')
     fireEvent.blur(hanging)
     expect(bubble()).toBeNull()
+  })
+
+  it('hides its bubble while the term is out of sight, and shows it again with the term', async () => {
+    // jsdom has no ResizeObserver: a stand-in that lets the test say "the term's box changed".
+    const notify: (() => void)[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        callback: () => void
+        constructor(callback: () => void) {
+          this.callback = callback
+          notify.push(() => this.callback())
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const { container } = render(
+        <section>
+          <p>
+            <GlossaryText text="Fazer o roque cedo costuma deixá-lo seguro." terms={['roque']} />
+          </p>
+        </section>,
+      )
+      const castling = screen.getByRole('button', { name: 'roque' })
+      fireEvent.click(castling)
+      expect(bubble()?.dataset.placed).toBe('true')
+      // Its screen hides (as the game does while another screen shows): the bubble too, at once.
+      const host = container.querySelector('section') as HTMLElement
+      host.hidden = true
+      act(() => notify.forEach((call) => call()))
+      expect(bubble()?.dataset.placed).toBe('false')
+      // Still open: it comes back with its term, placed again on the next frame.
+      host.hidden = false
+      act(() => notify.forEach((call) => call()))
+      await waitFor(() => expect(bubble()?.dataset.placed).toBe('true'))
+      expect(castling.getAttribute('aria-expanded')).toBe('true')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('shows while the mouse hovers the term, with a short grace period', () => {

@@ -33,13 +33,18 @@ export interface MentorCardProps {
   /** Opens the viewer's own mentor settings; the gear-like button exists only when given. */
   onOpenSettings?: () => void
   headingLevel?: 2 | 3
+  /**
+   * Its screen is hidden while another one shows: announce nothing (its live region sits on
+   * <body>, outside the hidden screen), and repeat nothing of it when the screen shows again.
+   */
+  quiet?: boolean
   className?: string
 }
 
-export function MentorCard({ view, actions, onOpenSettings, headingLevel = 2, className }: MentorCardProps) {
+export function MentorCard({ view, actions, onOpenSettings, headingLevel = 2, quiet = false, className }: MentorCardProps) {
   const titleId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const announcement = useMentorAnnouncement(view.enabled ? view.message : null)
+  const announcement = useMentorAnnouncement(view.enabled ? view.message : null, quiet)
   const rescue = useFocusRescue(() => titleRef.current)
   if (!view.enabled) return null
 

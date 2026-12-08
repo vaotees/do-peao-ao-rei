@@ -10,9 +10,15 @@ import { PRESETS } from '../../mentor/settings'
 import { resetSeatSettingsStore } from '../../mentor/settingsStore'
 import { mentorStorageKey } from '../../mentor/storage'
 import type { SeatId } from '../../mentor/types'
+import { mateFinaleMs } from '../board/finale'
 import type { BoardViewProps } from '../board/types'
 import { SLOW_LOADING_MS } from '../game/useComputerOpponent'
-import { DRAWN_HINT_MS, GameScreen, HINT_MS, RETRY_FEEDBACK_MS } from './GameScreen'
+import { DRAWN_HINT_MS, GameScreen, HINT_MS, RETRY_FEEDBACK_MS, SHORT_LAYOUT_QUERY } from './GameScreen'
+
+// Games through the screen take several times longer when the full suite runs in parallel on a
+// busy machine. Above 5 s one test timing out would leave its act() pending and break every test
+// after it in this file (as GameScreen.mentor.test.tsx).
+vi.setConfig({ testTimeout: 20_000 })
 
 // The real board has its own tests. This stand-in only exposes the BoardView contract:
 // one button per square (labelled with its piece) wired to onSquareActivate, and one tabbable
@@ -97,6 +103,8 @@ function play(...moves: [string, string][]) {
 }
 
 const announcement = () => document.querySelector('[role="status"]')?.textContent ?? ''
+/** A checkmate lands in slow motion, with a stronger wave, before the end-of-game dialog opens. */
+const finale = () => mateFinaleMs() + 100
 const chipNames = () => [...document.querySelectorAll('.player-chip-name')].map((el) => el.textContent)
 /** The second line of each chip, top first ("Computador", "pensando", the human's color). */
 const chipCaptions = () =>
@@ -114,14 +122,19 @@ const orientation = () => screen.getByRole('grid').dataset.orientation
 const pieceOn = (square: string) => squareButton(square).textContent?.slice(square.length).trim() ?? ''
 
 let wideLayout = false
+let shortLayout = false
 const mediaListeners = new Set<() => void>()
 
-/** Wide (desktop) or narrow (phone) layout; switching it notifies the subscribed media queries. */
-function useWideLayout(wide: boolean) {
+/**
+ * Wide (desktop) or narrow (phone) layout, in a window under 700 px of height or not; switching
+ * it notifies the subscribed media queries.
+ */
+function useWideLayout(wide: boolean, short = false) {
   wideLayout = wide
+  shortLayout = short
   window.matchMedia = vi.fn((query: string) => ({
     get matches() {
-      return wideLayout && query.includes('min-width: 960px')
+      return (wideLayout && query.includes('min-width: 960px')) || (shortLayout && query === SHORT_LAYOUT_QUERY)
     },
     media: query,
     onchange: null,
@@ -133,9 +146,10 @@ function useWideLayout(wide: boolean) {
   })) as unknown as typeof window.matchMedia
 }
 
-function switchLayout(wide: boolean) {
+function switchLayout(wide: boolean, short = shortLayout) {
   act(() => {
     wideLayout = wide
+    shortLayout = short
     mediaListeners.forEach((listener) => listener())
   })
 }
@@ -154,6 +168,8 @@ beforeEach(() => {
   useWideLayout(false)
   configureEngine = () => {}
   fakes = installFakeEngines((engine) => configureEngine(engine))
+  // jsdom has no canvas (and says so on the console): the winner's confetti just skips drawing.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 
 afterEach(() => {
@@ -351,7 +367,7 @@ describe('GameScreen on a phone', () => {
     expect(announcement()).toBe('As Pretas jogaram Dh4 (Dama para h4). Xeque-mate! As Pretas venceram.')
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    act(() => vi.advanceTimersByTime(1000))
+    act(() => vi.advanceTimersByTime(finale()))
     const dialog = screen.getByRole('dialog', { name: 'As Pretas venceram!' })
     expect(dialog.textContent).toContain('Xeque-mate: o Rei branco está em xeque e não tem como escapar.')
 
@@ -389,6 +405,23 @@ describe('GameScreen on a desktop', () => {
     expect(within(side).getByRole('cell', { name: 'e4' }).getAttribute('aria-current')).toBe('true')
     fireEvent.click(within(side).getByRole('button', { name: 'Virar tabuleiro' }))
     expect(chipNames()).toEqual(['Brancas', 'Pretas'])
+  })
+
+  it('folds the notation key on a short window, so the mentor card keeps its room', () => {
+    useWideLayout(true, true)
+    render(<GameScreen />)
+    const side = screen.getByRole('complementary', { name: 'Lances e controles' })
+    expect(within(side).queryByRole('list', { name: 'Letras das peças' })).toBeNull()
+    const key = within(side).getByRole('button', { name: 'Letras das peças' })
+    expect(key.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(key)
+    expect(key.getAttribute('aria-expanded')).toBe('true')
+    expect(within(side).getByRole('list', { name: 'Letras das peças' }).textContent).toContain('D Dama')
+
+    // A taller window shows the key as always, without the button.
+    switchLayout(true, false)
+    expect(within(side).queryByRole('button', { name: 'Letras das peças' })).toBeNull()
+    expect(within(side).getByRole('list', { name: 'Letras das peças' })).toBeTruthy()
   })
 
   it('replays initial moves without announcing each one', () => {
@@ -604,7 +637,7 @@ describe('GameScreen against the computer', () => {
     await computerPlays('g2g4')
     play(['d8', 'h4'])
     expect(announcement()).toBe('Você jogou a Dama para h4. Xeque-mate! Você venceu.')
-    await wait(1000)
+    await wait(finale())
     const dialog = screen.getByRole('dialog', { name: 'Você venceu!' })
     expect(dialog.textContent).toContain('Xeque-mate: o Rei do Equilibrado está em xeque e não tem como escapar.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ver tabuleiro' }))
@@ -627,7 +660,7 @@ describe('GameScreen against the computer', () => {
     play(['g2', 'g4'])
     await computerPlays('d8h4')
     expect(announcement()).toBe('O Calmo jogou a Dama para h4. Xeque-mate! O Calmo venceu desta vez.')
-    await wait(1000)
+    await wait(finale())
     const dialog = screen.getByRole('dialog', { name: 'O Calmo venceu desta vez.' })
     expect(dialog.textContent).toContain('Xeque-mate: o seu Rei está em xeque e não tem como escapar.')
 
@@ -969,5 +1002,84 @@ describe('GameScreen against the computer', () => {
     const search = opponentEngine().latestPending()!
     unmount()
     expect(search.aborted).toBe(true)
+  })
+})
+
+describe('GameScreen kept alive while another screen shows (hidden)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  it('shows and says nothing while hidden; the computer still finishes its move', async () => {
+    const { rerender } = render(<GameScreen config={AFIADO_BLACK} />)
+    await wait(0)
+    rerender(<GameScreen config={AFIADO_BLACK} hidden />)
+    const root = document.querySelector<HTMLElement>('.game-screen')!
+    expect(root.hidden).toBe(true)
+    await computerPlays('e2e4')
+    expect(pieceOn('e4')).toBe('wp')
+    expect(announcement()).toBe('')
+
+    // Back on screen: what was said meanwhile is not repeated, what comes next is.
+    rerender(<GameScreen config={AFIADO_BLACK} />)
+    expect(root.hidden).toBe(false)
+    expect(announcement()).toBe('')
+    play(['e7', 'e5'])
+    expect(announcement()).not.toBe('')
+  })
+
+  it('closes the menu when it hides, and tells the app whether a game is being played', async () => {
+    const onProgressChange = vi.fn()
+    const { rerender } = render(<GameScreen config={CALMO_WHITE} onProgressChange={onProgressChange} />)
+    await wait(0)
+    expect(onProgressChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy()
+
+    rerender(<GameScreen config={CALMO_WHITE} onProgressChange={onProgressChange} hidden />)
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull()
+    rerender(<GameScreen config={CALMO_WHITE} onProgressChange={onProgressChange} />)
+    await wait(500)
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull()
+
+    play(['e2', 'e4'])
+    expect(onProgressChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('between friends, a promotion choice left open waits behind the curtain on return, then takes the focus', async () => {
+    const layers = () =>
+      [...document.querySelectorAll('.modal-layer')].map((layer) => ({
+        panel: layer.querySelector('.modal-panel')?.className.replace('modal-panel ', ''),
+        inert: layer.hasAttribute('inert'),
+      }))
+    /** The curtain takes no tap for a moment after it opens; it fades out after the tap. */
+    async function liftCurtain() {
+      await wait(500)
+      fireEvent.click(screen.getByRole('button', { name: 'Vez das Brancas' }))
+      await wait(400)
+    }
+    const ui = (hidden: boolean) => <GameScreen initialFen={PROMOTION_FEN} privateSetupDone={{ curtain: true }} hidden={hidden} />
+    const { rerender } = render(ui(false))
+    await liftCurtain()
+    play(['e7', 'e8'])
+    expect(layers()).toEqual([{ panel: 'dialog promotion', inert: false }])
+
+    // Another screen shows (the browser's Back closes nothing here), then the game again.
+    rerender(ui(true))
+    await wait(500)
+    rerender(ui(false))
+    await wait(10)
+    // Whoever holds the device now may be the other player: the curtain alone, usable and
+    // holding the focus. The choice waits behind it.
+    expect(layers()).toEqual([{ panel: 'curtain', inert: false }])
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Vez das Brancas' }))
+
+    await liftCurtain()
+    expect(layers()).toEqual([{ panel: 'dialog promotion', inert: false }])
+    const picker = screen.getByRole('dialog', { name: 'Seu Peão chegou ao outro lado!' })
+    const queen = within(picker).getByRole('button', { name: /Dama/ })
+    expect(document.activeElement).toBe(queen)
+    fireEvent.click(queen)
+    expect(pieceOn('e8')).toBe('wq')
   })
 })

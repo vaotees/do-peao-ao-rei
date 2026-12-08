@@ -10,6 +10,14 @@
  * (save each seat separately). Between friends the game screen passes no `initialSettings`, so
  * both steps start from the default: a step prefilled with what a color chose last time would
  * show it to whoever plays that color now (friends swap colors).
+ *
+ * The setup screen (SetupScreen) asks the curtain question on its own first step, together with
+ * the opponent: it leaves the shared step out (`skipCurtainStep`, the result then carries
+ * `initialCurtain`) and labels the private steps as its own second step (`stepLabel`). There,
+ * "Voltar" on any step (White's, the handover, Black's) goes back to the host (`onCancel`), which
+ * throws both private choices away: still no way back into White's choice. With a game in
+ * progress, the setup screen also gives the line Black's step shows next to "Começar a partida"
+ * (`startNote`); the in-game private setup gives none.
  */
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { COLOR_NAME_PT } from '../../game/pieceInfo'
@@ -26,6 +34,9 @@ export interface PrivateMentorSetupResult {
   settings: Record<Color, MentorSettings>
 }
 
+/** The steps, in order: the shared curtain question, White, the handover, Black. */
+export type PrivateSetupStep = 'shared' | 'w' | 'handover' | 'b'
+
 export interface PrivateMentorSetupProps {
   /**
    * Where each player's step starts (default: full help). Only shown on that player's own step.
@@ -34,29 +45,40 @@ export interface PrivateMentorSetupProps {
   initialSettings?: Partial<Record<Color, MentorSettings>>
   initialCurtain?: boolean
   onComplete: (result: PrivateMentorSetupResult) => void
-  /** "Voltar" on the first step (back to the game setup). */
+  /**
+   * "Voltar" on the first step (back to the game setup). With `skipCurtainStep`, "Voltar" on
+   * every step.
+   */
   onCancel?: () => void
+  /** The host already asked about the curtain: start with White's private step. */
+  skipCurtainStep?: boolean
+  /** The step label above each title (default "Passo 1 de 4" to "Passo 4 de 4"). */
+  stepLabel?: (step: PrivateSetupStep) => string
+  /** A short line next to "Começar a partida" on the last step, in the attention tone. */
+  startNote?: string
   className?: string
 }
 
-type Step = 'shared' | 'w' | 'handover' | 'b'
+const STEP_NUMBER: Record<PrivateSetupStep, number> = { shared: 1, w: 2, handover: 3, b: 4 }
 
-const STEP_NUMBER: Record<Step, number> = { shared: 1, w: 2, handover: 3, b: 4 }
+const defaultStepLabel = (step: PrivateSetupStep) => `Passo ${STEP_NUMBER[step]} de 4`
 
 export function PrivateMentorSetup({
   initialSettings,
   initialCurtain = true,
   onComplete,
   onCancel,
+  skipCurtainStep = false,
+  stepLabel = defaultStepLabel,
+  startNote,
   className,
 }: PrivateMentorSetupProps) {
-  const [step, setStep] = useState<Step>('shared')
+  const [step, setStep] = useState<PrivateSetupStep>(skipCurtainStep ? 'w' : 'shared')
   const [curtain, setCurtain] = useState(initialCurtain)
   const [white, setWhite] = useState<MentorSettings>(() => ({ ...(initialSettings?.w ?? DEFAULT_MENTOR_SETTINGS) }))
   const [black, setBlack] = useState<MentorSettings>(() => ({ ...(initialSettings?.b ?? DEFAULT_MENTOR_SETTINGS) }))
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const curtainLabelId = useId()
-  const curtainHintId = useId()
+  const noteId = useId()
 
   // Each new step is announced by moving focus to its heading. Not on mount (the hosting screen
   // owns the initial focus): comparing with the step last shown also holds under StrictMode,
@@ -68,9 +90,12 @@ export function PrivateMentorSetup({
     headingRef.current?.focus()
   }, [step])
 
+  // Hosted by the setup screen, every step goes back to it; alone, only the first one does.
+  const backToHost = skipCurtainStep && onCancel ? onCancel : null
+
   const eyebrow = (
     <p className="private-setup-eyebrow">
-      <span className="private-setup-step">Passo {STEP_NUMBER[step]} de 4</span>
+      <span className="private-setup-step">{stepLabel(step)}</span>
       {(step === 'w' || step === 'b') && (
         <>
           <span aria-hidden="true">·</span>
@@ -79,6 +104,12 @@ export function PrivateMentorSetup({
         </>
       )}
     </p>
+  )
+
+  const backButton = (onBack: () => void) => (
+    <button type="button" className="btn" onClick={onBack}>
+      Voltar
+    </button>
   )
 
   return (
@@ -92,32 +123,9 @@ export function PrivateMentorSetup({
           <p className="private-setup-lead">
             Cada um escolhe o próprio mentor numa tela só sua. Ninguém fica sabendo da ajuda do outro.
           </p>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={curtain}
-            aria-labelledby={curtainLabelId}
-            aria-describedby={curtainHintId}
-            className="private-setup-switch"
-            onClick={() => setCurtain(!curtain)}
-          >
-            <span className="private-setup-switch-text">
-              <span id={curtainLabelId} className="private-setup-switch-label">
-                Cortina entre os turnos
-              </span>
-              <span id={curtainHintId} className="private-setup-switch-hint">
-                Esconde o tabuleiro entre as jogadas, para cada um ver só a própria ajuda. Desligue só se os dois
-                quiserem.
-              </span>
-            </span>
-            <span className="mentor-switch" aria-hidden="true" />
-          </button>
+          <CurtainSwitch checked={curtain} onChange={setCurtain} />
           <div className="private-setup-actions">
-            {onCancel && (
-              <button type="button" className="btn" onClick={onCancel}>
-                Voltar
-              </button>
-            )}
+            {onCancel && backButton(onCancel)}
             <button type="button" className="btn btn-primary" onClick={() => setStep('w')}>
               Continuar
             </button>
@@ -131,9 +139,7 @@ export function PrivateMentorSetup({
           <PrivateStepTitle color="w" headingRef={headingRef} />
           <MentorSettingsPanel value={white} onChange={setWhite} title={null} />
           <div className="private-setup-actions">
-            <button type="button" className="btn" onClick={() => setStep('shared')}>
-              Voltar
-            </button>
+            {backToHost ? backButton(backToHost) : !skipCurtainStep && backButton(() => setStep('shared'))}
             <button type="button" className="btn btn-primary" onClick={() => setStep('handover')}>
               Pronto
             </button>
@@ -152,6 +158,7 @@ export function PrivateMentorSetup({
           </h2>
           <p className="private-setup-lead">Quando estiver com o aparelho, toque em Continuar.</p>
           <div className="private-setup-actions">
+            {backToHost && backButton(backToHost)}
             <button type="button" className="btn btn-primary" onClick={() => setStep('b')}>
               Continuar
             </button>
@@ -165,9 +172,16 @@ export function PrivateMentorSetup({
           <PrivateStepTitle color="b" headingRef={headingRef} />
           <MentorSettingsPanel value={black} onChange={setBlack} title={null} />
           <div className="private-setup-actions">
+            {startNote && (
+              <p id={noteId} className="private-setup-note">
+                {startNote}
+              </p>
+            )}
+            {backToHost && backButton(backToHost)}
             <button
               type="button"
               className="btn btn-primary"
+              aria-describedby={startNote ? noteId : undefined}
               onClick={() => onComplete({ curtain, settings: { w: { ...white }, b: { ...black } } })}
             >
               Começar a partida
@@ -176,6 +190,42 @@ export function PrivateMentorSetup({
         </div>
       )}
     </section>
+  )
+}
+
+export interface CurtainSwitchProps {
+  checked: boolean
+  onChange: (on: boolean) => void
+  className?: string
+}
+
+/**
+ * "Cortina entre os turnos": a choice both friends make together (on by default), so it is
+ * asked while both look at the screen, before the private steps.
+ */
+export function CurtainSwitch({ checked, onChange, className }: CurtainSwitchProps) {
+  const labelId = useId()
+  const hintId = useId()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-labelledby={labelId}
+      aria-describedby={hintId}
+      className={className ? `private-setup-switch ${className}` : 'private-setup-switch'}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="private-setup-switch-text">
+        <span id={labelId} className="private-setup-switch-label">
+          Cortina entre os turnos
+        </span>
+        <span id={hintId} className="private-setup-switch-hint">
+          Esconde o tabuleiro entre as jogadas, para cada um ver só a própria ajuda. Desligue só se os dois quiserem.
+        </span>
+      </span>
+      <span className="mentor-switch" aria-hidden="true" />
+    </button>
   )
 }
 

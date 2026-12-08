@@ -42,20 +42,44 @@
  * mentor" (the viewer's own settings). Nothing of it renders without a viewer or with every help
  * off, and the shared parts (move list, chips, status line, announcements, end-of-game dialog)
  * never carry any of it. "Ver meu resumo" (SummaryFlow) shows each player's private summary.
+ *
+ * Sounds (useGameSounds, subtle Web Audio): every move, whoever played it, then 'win' or 'end'
+ * once the last move lands. Nothing on undo or a new game (they silence a 'win' or 'end' still
+ * due or playing, and so does leaving the screen). The only sound tied to the mentor is
+ * its warning against the computer: between friends the other player would hear it, so there
+ * is none. "Sons" in the Menu (and in the top bar) turns them all off.
+ *
+ * The end of the game: a checkmate lands in slow motion with a stronger wave on the mated King
+ * (BoardView `checkmate`, finale.ts), then the end-of-game dialog opens, with confetti for a
+ * winner worth celebrating (celebration.ts) the first time it shows. With reduced motion there
+ * is no slow motion, no wave and no confetti, and the dialog opens at once.
+ *
+ * The app keeps this screen alive while another one shows (`hidden`): the position, the move
+ * list, the computer (it may still finish the move it was thinking), the mentor and the hot-seat
+ * state all wait. Meanwhile nothing of the game is seen or heard: its dialogs, sheets and the
+ * curtain leave the page (the passing ones, like the menu or "Nova partida", close for good), it
+ * announces and plays nothing and never takes the focus. Between friends the curtain covers the
+ * board again on return (whoever holds the device may be the other player; a promotion choice
+ * still open waits behind it), and an unfinished private setup starts over. The app moves the
+ * focus in when the screen shows again (`focusEntry`).
  */
 import {
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type MouseEvent,
+  type Ref,
   type RefObject,
 } from 'react'
 import { usePreferences } from '../../app/preferences'
 import { withViewTransition } from '../../app/viewTransition'
+import { soundForMove, sounds } from '../../audio/sounds'
+import { useSoundToggle } from '../../audio/useSoundPreference'
 import { PERSONALITIES } from '../../engine/personalities'
 import {
   FRIEND_GAME,
@@ -66,21 +90,32 @@ import {
   type GameConfig,
 } from '../../game/config'
 import { COLOR_NAME_PT } from '../../game/pieceInfo'
-import { otherColor, type Color, type GameSnapshot, type MoveInput, type Square } from '../../game/types'
+import {
+  otherColor,
+  type Color,
+  type GameResult,
+  type GameSnapshot,
+  type MoveInput,
+  type Square,
+} from '../../game/types'
 import { undoPlies } from '../../game/undo'
 import { useChessGame, type ChessGameApi } from '../../game/useChessGame'
 import { setSeatSettings } from '../../mentor/settingsStore'
+import type { PendingWarning } from '../../mentor/types'
 import { useMentor } from '../../mentor/useMentor'
 import { BoardView } from '../board/BoardView'
+import { mateFinaleMs, mateSlideMs } from '../board/finale'
 import { BottomSheet } from '../components/BottomSheet'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { LiveRegion } from '../components/LiveRegion'
-import { useAnnouncer } from '../components/useAnnouncer'
+import { useAnnouncer, useQuietAnnouncement } from '../components/useAnnouncer'
 import { useMediaQuery } from '../components/useMediaQuery'
 import { readDurationToken } from '../components/usePresence'
 import { useSizeVariables } from '../components/useSizeVariables'
+import { Confetti } from '../effects/Confetti'
+import { celebratesWin, endOfGameSound } from '../game/celebration'
 import { GameOverDialog } from '../game/GameOverDialog'
 import {
   describeMove,
@@ -135,6 +170,28 @@ export interface GameScreenProps {
   initialFen?: string
   /** Moves (SAN or UCI) replayed once when the screen mounts: resuming a game, demos, tests. */
   initialMoves?: readonly string[]
+  /**
+   * Another screen shows: the game stays alive but nothing of it is seen or heard (see above).
+   * Sounds stay silent meanwhile too.
+   */
+  hidden?: boolean
+  /**
+   * Two friends already chose their mentors (and the curtain) on the setup screen: the first
+   * game skips the in-game private setup and starts with the curtain, if it is on. Read once, on
+   * mount; later games ("Jogar de novo", "Nova partida") run the private setup again.
+   */
+  privateSetupDone?: { curtain: boolean } | null
+  /** Whether a game is being played now (at least one move and no result yet). */
+  onProgressChange?: (inProgress: boolean) => void
+  ref?: Ref<GameScreenHandle>
+}
+
+export interface GameScreenHandle {
+  /**
+   * Moves the keyboard focus into the screen when it shows again: the private setup's heading,
+   * or the board. A dialog or the curtain that holds the focus keeps it.
+   */
+  focusEntry: () => void
 }
 
 /** The game being played: its configuration, with "Sortear" already drawn. */
@@ -153,11 +210,30 @@ export const ROOMY_LAYOUT_QUERY = '(min-width: 600px) and (min-height: 600px)'
 /** Phones held sideways (below 960 px): chips, status and the mentor's bubble beside the board. Same as the CSS. */
 export const SIDEWAYS_LAYOUT_QUERY = '(min-aspect-ratio: 6/5)'
 /**
- * Lets the final move land on the board before the end-of-game dialog covers it. Built from the
- * duration tokens (about 0.8 s), so prefers-reduced-motion, which shrinks them, removes the wait.
+ * Short desktop windows (a laptop with its toolbars): the move list folds its notation key so
+ * the mentor's card keeps its room. Same as the CSS.
  */
-function gameOverDelayMs(): number {
+export const SHORT_LAYOUT_QUERY = '(max-height: 699px)'
+/**
+ * Lets the final move land on the board before the end-of-game dialog covers it: about 0.8 s, or
+ * the whole slow-motion finale of a checkmate (finale.ts). Built from the duration tokens, so
+ * prefers-reduced-motion, which shrinks them, removes the wait.
+ */
+function gameOverDelayMs(result: GameResult | null): number {
+  if (result?.reason === 'checkmate') return mateFinaleMs()
   return readDurationToken('--dur-slow', 520) + readDurationToken('--dur-medium', 280)
+}
+
+/** The shortest pause between the last move's sound and the end of the game's (seconds). */
+const END_SOUND_GAP_S = 0.4
+
+/**
+ * The 'win' or 'end' sound waits for the last move to land (a checkmate's slow motion), and
+ * never starts on top of the move's own sound (seconds).
+ */
+function endSoundDelay(result: GameResult): number {
+  const landing = result.reason === 'checkmate' ? mateSlideMs() : 0
+  return Math.max(END_SOUND_GAP_S, landing / 1000)
 }
 
 /** How long a hint stays over the board ("Essa peça é do computador."). */
@@ -186,7 +262,16 @@ function perspectiveOf(session: Session): Perspective | null {
   return { human: session.humanColor, opponentName: PERSONALITIES[session.config.personality].name }
 }
 
-export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, initialMoves }: GameScreenProps) {
+export function GameScreen({
+  config = FRIEND_GAME,
+  onConfigChange,
+  initialFen,
+  initialMoves,
+  hidden = false,
+  privateSetupDone = null,
+  onProgressChange,
+  ref,
+}: GameScreenProps) {
   const api = useChessGame(initialFen)
   const { snapshot } = api
   const { history, result, turn } = snapshot
@@ -202,7 +287,9 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
   const wide = useMediaQuery(WIDE_LAYOUT_QUERY)
   const roomy = useMediaQuery(ROOMY_LAYOUT_QUERY)
   const sideways = useMediaQuery(SIDEWAYS_LAYOUT_QUERY) && !wide
+  const short = useMediaQuery(SHORT_LAYOUT_QUERY)
   const { preferences, toggleTheme } = usePreferences()
+  const { soundOn, toggleSound } = useSoundToggle()
   const { announcement, announce } = useAnnouncer()
   const opponent = useComputerOpponent(api, {
     personality: computerGame?.personality ?? null,
@@ -213,7 +300,14 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
 
   // The private mentor: who is looking now (useGameMentor.ts, useHotSeat.ts).
   const friendGame = session.config.opponent === 'friend'
-  const hotSeat = useHotSeat({ active: friendGame, gameId: session.id, turn, over: result !== null })
+  const hotSeat = useHotSeat({
+    active: friendGame,
+    gameId: session.id,
+    turn,
+    over: result !== null,
+    away: hidden,
+    initialSetup: privateSetupDone,
+  })
   const mentorSeats = useMentorSeats(session.config.opponent, humanColor, hotSeat.viewerColor)
   const { viewer } = mentorSeats
   // The warning goes through a ref: the mentor needs the selection, and the selection asks it.
@@ -245,6 +339,10 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
   const gameOver = useGameOverDialog(snapshot)
   useMoveAnnouncements(snapshot, announce, perspective)
   useSelectionAnnouncements(selection, snapshot, announce)
+  useGameSounds(snapshot, hidden, perspective)
+  // The mentor's warning may sound against the computer only: between friends, the other player
+  // would hear that someone was warned.
+  useWarningSound(mentorOn ? view.warning : null, friendGame || hidden)
 
   const { hint, showHint, clearHint } = useBoardHint()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -261,6 +359,35 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
   // (they must not pop open again by themselves when the screen gets narrow later).
   if (wide && menuOpen) setMenuOpen(false)
   if (wide && panels.sheetOpen) panels.closeSheet()
+  // Confetti for a winner worth celebrating (celebration.ts), once per game end: when its dialog
+  // first shows, never again when the dialog shows again (back from another screen).
+  const [celebratedFor, setCelebratedFor] = useState<GameSnapshot | null>(null)
+  const [celebrating, setCelebrating] = useState(false)
+  if (gameOver.open && !hidden && result && celebratedFor !== snapshot) {
+    setCelebratedFor(snapshot)
+    if (celebratesWin(result, perspective)) setCelebrating(true)
+  }
+  // The win it celebrates was taken back ("Desfazer") or replaced by a new game: it stops at once.
+  if (celebrating && result === null) setCelebrating(false)
+  // Leaving for another screen closes what was passing (menu, "Nova partida", the mentor's
+  // sheets, the summary, the confetti); what the game itself asks (promotion, warning, end of
+  // game) waits.
+  const [wasHidden, setWasHidden] = useState(hidden)
+  if (hidden !== wasHidden) {
+    setWasHidden(hidden)
+    if (hidden) {
+      setMenuOpen(false)
+      setNewGameOpen(false)
+      setSummaryOpen(false)
+      panels.closeAll()
+      setCelebrating(false)
+    }
+  }
+  // Nothing is announced while another screen shows, and nothing said meanwhile is repeated
+  // when the game shows again: only what comes after. The mentor's own regions do the same
+  // (`quiet`): they sit on <body>, outside the hidden screen.
+  const voiced = useQuietAnnouncement(announcement, hidden)
+  const rootRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstMenuItemRef = useRef<HTMLButtonElement>(null)
@@ -309,6 +436,28 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
   const errorOpen = opponent.status === 'error' || retryBusy
   // Loading takes long while the human waits for the computer: offer another way to play.
   const slowNotice = opponent.slowLoading && opponent.thinking && !errorOpen
+
+  const progressListener = useRef(onProgressChange)
+  useLayoutEffect(() => {
+    progressListener.current = onProgressChange
+  })
+  useEffect(() => {
+    progressListener.current?.(inProgress)
+  }, [inProgress])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusEntry() {
+        const root = rootRef.current
+        // Hidden, or a dialog or the curtain holds the focus (the page behind it is inert).
+        if (!root || root.hidden || root.closest('[inert]')) return
+        const target = root.querySelector<HTMLElement>('.game-setup-layer h2') ?? boardEntry(layoutRef.current)
+        target?.focus({ preventScroll: true })
+      },
+    }),
+    [],
+  )
 
   /** Starts a new game: the board resets, "Sortear" is drawn, the computer hears "ucinewgame". */
   function startGame(nextConfig: GameConfig) {
@@ -516,7 +665,9 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
 
   return (
     <div
+      ref={rootRef}
       className={`game-screen ${wide ? 'game-screen--wide' : 'game-screen--compact'}${covered ? ' game-screen--covered' : ''}`}
+      hidden={hidden || undefined}
     >
       <h1 className="visually-hidden">Partida de xadrez</h1>
 
@@ -543,6 +694,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
               legalTargets={selection.legalTargets}
               lastMove={snapshot.lastMove}
               checkSquare={snapshot.checkSquare}
+              checkmate={result?.reason === 'checkmate'}
               movableColor={selection.movableColor}
               onSquareActivate={activateSquare}
               onDragMove={selection.onDragMove}
@@ -584,6 +736,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
               onExpand={panels.openSheet}
               suppressed={panels.sheetOpen}
               dismissFocusRef={mentorButtonRef}
+              quiet={hidden}
               className="game-peek game-peek--side"
             />
           )}
@@ -598,6 +751,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
                 actions={mentorActions}
                 onOpenSettings={() => openMentorSettings(document.activeElement)}
                 headingLevel={2}
+                quiet={hidden}
                 className="game-mentor"
               />
             )}
@@ -607,6 +761,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
               sideToMove={turn}
               defaultExpanded
               headingLevel={2}
+              foldLegend={short}
             />
             <div className="game-card game-controls" role="group" aria-label="Controles da partida">
               <GameStatus snapshot={snapshot} resultText={resultText} perspective={perspective} />
@@ -666,6 +821,7 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
           onExpand={panels.openSheet}
           suppressed={panels.sheetOpen}
           dismissFocusRef={mentorButtonRef}
+          quiet={hidden}
           className="game-peek"
         />
       )}
@@ -724,165 +880,181 @@ export function GameScreen({ config = FRIEND_GAME, onConfigChange, initialFen, i
         </div>
       )}
 
-      <BottomSheet
-        open={menuOpen && !wide}
-        onClose={() => setMenuOpen(false)}
-        title="Menu"
-        initialFocusRef={firstMenuItemRef}
-        finalFocusRef={menuButtonRef}
-        className="game-menu"
-      >
-        <button ref={firstMenuItemRef} type="button" className="game-menu-item" onClick={requestNewGame}>
-          <Icon name="plus" className="game-menu-icon" />
-          <span className="game-menu-label">Nova partida</span>
-        </button>
-        {resultText && (
-          <button type="button" className="game-menu-item" onClick={openSummary}>
-            <MentorIcon name="star" className="game-menu-icon" />
-            <span className="game-menu-label">Ver meu resumo</span>
-          </button>
-        )}
-        <button type="button" className="game-menu-item" onClick={flipFromMenu}>
-          <Icon name="flip" className="game-menu-icon" />
-          <span className="game-menu-label">Virar tabuleiro</span>
-        </button>
-        {viewer && (
-          <button
-            type="button"
-            className="game-menu-item"
-            aria-haspopup="dialog"
-            onClick={() => openMentorSettings(menuButtonRef.current)}
+      {/* While another screen shows, every dialog, sheet and the curtain leave the page (they are
+          portals: they would cover it), and an unfinished private setup starts over on return. */}
+      {!hidden && (
+        <>
+          <BottomSheet
+            open={menuOpen && !wide}
+            onClose={() => setMenuOpen(false)}
+            title="Menu"
+            initialFocusRef={firstMenuItemRef}
+            finalFocusRef={menuButtonRef}
+            className="game-menu"
           >
-            <MentorIcon name="sliders" className="game-menu-icon" />
-            <span className="game-menu-label">Seu mentor</span>
-          </button>
-        )}
-        <MoveHistory
-          className="game-menu-history"
-          history={history}
-          sideToMove={turn}
-          defaultExpanded={false}
-          headingLevel={3}
-        />
-        <button
-          type="button"
-          role="switch"
-          aria-checked={preferences.theme === 'light'}
-          className="game-menu-item"
-          onClick={() => withViewTransition(toggleTheme)}
-        >
-          {/* Same icon language as the top bar: the sun is the "Claro" theme, the moon is "Noite". */}
-          <Icon name="sun" className="game-menu-icon" />
-          <span className="game-menu-label">Tema Claro</span>
-          <span className="game-switch" aria-hidden="true" />
-        </button>
-      </BottomSheet>
-
-      {mentorOn && !wide && (
-        <MentorSheet
-          key={`sheet-${viewer.id}`}
-          open={panels.sheetOpen}
-          onClose={panels.closeSheet}
-          view={view}
-          actions={mentorActions}
-          onOpenSettings={() => openMentorSettings(mentorButtonRef.current)}
-          finalFocusRef={focusTargets.mentorButton}
-        />
-      )}
-
-      {viewer && mentorSeats.settings && (
-        <MentorSettingsSheet
-          key={`settings-${viewer.id}`}
-          open={panels.settingsOpen}
-          onClose={panels.closeSettings}
-          value={mentorSeats.settings}
-          onChange={(next) => setSeatSettings(viewer.id, next)}
-          variant={wide ? 'dialog' : 'sheet'}
-          finalFocusRef={focusTargets.settingsReturn}
-        />
-      )}
-
-      {mentorOn && (
-        <WarningDialog key={`warning-${viewer.id}`} warning={view.warning} onResolve={mentorActions.resolveWarning} />
-      )}
-
-      <NewGameDialog
-        open={newGameOpen}
-        config={session.config}
-        inProgress={inProgress}
-        onStart={startFromDialog}
-        onClose={() => setNewGameOpen(false)}
-        finalFocusRef={wide || covered ? undefined : menuButtonRef}
-      />
-
-      <Dialog
-        open={errorOpen}
-        onClose={() => {}}
-        dismissible={false}
-        role="alertdialog"
-        title="Não consegui preparar o computador."
-        description={failedAgain ? RETRY_FAILED_TEXT : ERROR_TEXT}
-        initialFocusRef={retryButtonRef}
-        finalFocusRef={afterErrorFocusRef}
-        actions={
-          <>
-            {/* Busy, it stays focusable (aria-disabled), so the focus never drops to the page. */}
+            <button ref={firstMenuItemRef} type="button" className="game-menu-item" onClick={requestNewGame}>
+              <Icon name="plus" className="game-menu-icon" />
+              <span className="game-menu-label">Nova partida</span>
+            </button>
+            {resultText && (
+              <button type="button" className="game-menu-item" onClick={openSummary}>
+                <MentorIcon name="star" className="game-menu-icon" />
+                <span className="game-menu-label">Ver meu resumo</span>
+              </button>
+            )}
+            <button type="button" className="game-menu-item" onClick={flipFromMenu}>
+              <Icon name="flip" className="game-menu-icon" />
+              <span className="game-menu-label">Virar tabuleiro</span>
+            </button>
+            {viewer && (
+              <button
+                type="button"
+                className="game-menu-item"
+                aria-haspopup="dialog"
+                onClick={() => openMentorSettings(menuButtonRef.current)}
+              >
+                <MentorIcon name="sliders" className="game-menu-icon" />
+                <span className="game-menu-label">Seu mentor</span>
+              </button>
+            )}
+            <MoveHistory
+              className="game-menu-history"
+              history={history}
+              sideToMove={turn}
+              defaultExpanded={false}
+              headingLevel={3}
+            />
+            <button type="button" role="switch" aria-checked={soundOn} className="game-menu-item" onClick={toggleSound}>
+              <Icon name={soundOn ? 'sound-on' : 'sound-off'} className="game-menu-icon" />
+              <span className="game-menu-label">Sons</span>
+              <span className="game-switch" aria-hidden="true" />
+            </button>
             <button
-              ref={retryButtonRef}
               type="button"
-              className="btn btn-primary game-retry"
-              onClick={retryComputer}
-              aria-disabled={retryBusy || undefined}
-              aria-busy={retryBusy || undefined}
+              role="switch"
+              aria-checked={preferences.theme === 'light'}
+              className="game-menu-item"
+              onClick={() => withViewTransition(toggleTheme)}
             >
-              <Icon name="replay" />
-              {retryBusy ? 'Tentando…' : 'Tentar de novo'}
+              {/* Same icon language as the top bar: the sun is the "Claro" theme, the moon is "Noite". */}
+              <Icon name="sun" className="game-menu-icon" />
+              <span className="game-menu-label">Tema Claro</span>
+              <span className="game-switch" aria-hidden="true" />
             </button>
-            <button type="button" className="btn" onClick={() => startGame(FRIEND_GAME)}>
-              <Icon name="users" />
-              Jogar com um amigo
-            </button>
-          </>
-        }
-      />
+          </BottomSheet>
 
-      <PromotionPicker
-        open={selection.pendingPromotion !== null}
-        color={selection.pendingPromotion?.color ?? turn}
-        onChoose={selection.choosePromotion}
-        onCancel={selection.cancelPromotion}
-      />
+          {mentorOn && !wide && (
+            <MentorSheet
+              key={`sheet-${viewer.id}`}
+              open={panels.sheetOpen}
+              onClose={panels.closeSheet}
+              view={view}
+              actions={mentorActions}
+              onOpenSettings={() => openMentorSettings(mentorButtonRef.current)}
+              finalFocusRef={focusTargets.mentorButton}
+            />
+          )}
 
-      <GameOverDialog
-        open={gameOver.open}
-        result={result}
-        sideToMove={turn}
-        perspective={perspective}
-        onPlayAgain={playAgain}
-        onClose={gameOver.dismiss}
-        extraActions={
-          <button type="button" className="btn" onClick={openSummary}>
-            <MentorIcon name="star" />
-            Ver meu resumo
-          </button>
-        }
-      />
+          {viewer && mentorSeats.settings && (
+            <MentorSettingsSheet
+              key={`settings-${viewer.id}`}
+              open={panels.settingsOpen}
+              onClose={panels.closeSettings}
+              value={mentorSeats.settings}
+              onChange={(next) => setSeatSettings(viewer.id, next)}
+              variant={wide ? 'dialog' : 'sheet'}
+              finalFocusRef={focusTargets.settingsReturn}
+            />
+          )}
 
-      <SummaryFlow
-        open={summaryOpen}
-        onClose={() => setSummaryOpen(false)}
-        seats={mentorSeats.seats}
-        getSummary={mentor.getSummary}
-        finalFocusRef={focusTargets.summaryReturn}
-      />
+          {mentorOn && (
+            <WarningDialog key={`warning-${viewer.id}`} warning={view.warning} onResolve={mentorActions.resolveWarning} />
+          )}
 
-      {friendGame && (
-        <Curtain open={hotSeat.curtainOpen} turn={turn} onContinue={hotSeat.liftCurtain} finalFocusRef={focusTargets.board} />
+          <NewGameDialog
+            open={newGameOpen}
+            config={session.config}
+            inProgress={inProgress}
+            onStart={startFromDialog}
+            onClose={() => setNewGameOpen(false)}
+            finalFocusRef={wide || covered ? undefined : menuButtonRef}
+          />
+
+          <Dialog
+            open={errorOpen}
+            onClose={() => {}}
+            dismissible={false}
+            role="alertdialog"
+            title="Não consegui preparar o computador."
+            description={failedAgain ? RETRY_FAILED_TEXT : ERROR_TEXT}
+            initialFocusRef={retryButtonRef}
+            finalFocusRef={afterErrorFocusRef}
+            actions={
+              <>
+                {/* Busy, it stays focusable (aria-disabled), so the focus never drops to the page. */}
+                <button
+                  ref={retryButtonRef}
+                  type="button"
+                  className="btn btn-primary game-retry"
+                  onClick={retryComputer}
+                  aria-disabled={retryBusy || undefined}
+                  aria-busy={retryBusy || undefined}
+                >
+                  <Icon name="replay" />
+                  {retryBusy ? 'Tentando…' : 'Tentar de novo'}
+                </button>
+                <button type="button" className="btn" onClick={() => startGame(FRIEND_GAME)}>
+                  <Icon name="users" />
+                  Jogar com um amigo
+                </button>
+              </>
+            }
+          />
+
+          {/* Between friends the curtain comes first: a choice still pending when the game shows
+              again (the curtain covers the board on return) waits behind it, and opens once the
+              side to move lifts it. */}
+          <PromotionPicker
+            open={selection.pendingPromotion !== null && !hotSeat.curtainOpen}
+            color={selection.pendingPromotion?.color ?? turn}
+            onChoose={selection.choosePromotion}
+            onCancel={selection.cancelPromotion}
+          />
+
+          <Confetti active={celebrating} onDone={() => setCelebrating(false)} />
+
+          <GameOverDialog
+            open={gameOver.open}
+            result={result}
+            sideToMove={turn}
+            perspective={perspective}
+            onPlayAgain={playAgain}
+            onClose={gameOver.dismiss}
+            extraActions={
+              <button type="button" className="btn" onClick={openSummary}>
+                <MentorIcon name="star" />
+                Ver meu resumo
+              </button>
+            }
+          />
+
+          <SummaryFlow
+            open={summaryOpen}
+            onClose={() => setSummaryOpen(false)}
+            seats={mentorSeats.seats}
+            getSummary={mentor.getSummary}
+            finalFocusRef={focusTargets.summaryReturn}
+          />
+
+          {friendGame && (
+            <Curtain open={hotSeat.curtainOpen} turn={turn} onContinue={hotSeat.liftCurtain} finalFocusRef={focusTargets.board} />
+          )}
+
+          {covered && <PrivateSetupLayer key={session.id} onComplete={completeSetup} onCancel={requestNewGame} />}
+        </>
       )}
 
-      {covered && <PrivateSetupLayer key={session.id} onComplete={completeSetup} onCancel={requestNewGame} />}
-
-      <LiveRegion announcement={announcement} />
+      <LiveRegion announcement={voiced} />
     </div>
   )
 }
@@ -1005,7 +1177,10 @@ function useReplayMoves(api: ChessGameApi, moves: readonly string[] | undefined)
   }, [moveFromNotation, moves])
 }
 
-/** Opens the end-of-game dialog shortly after the game ends; "Ver tabuleiro" dismisses it. */
+/**
+ * Opens the end-of-game dialog once the last move has landed (a checkmate's slow motion
+ * included); "Ver tabuleiro" dismisses it.
+ */
 function useGameOverDialog(snapshot: GameSnapshot) {
   const [revealed, setRevealed] = useState<GameSnapshot | null>(null)
   const [dismissed, setDismissed] = useState<GameSnapshot | null>(null)
@@ -1013,7 +1188,7 @@ function useGameOverDialog(snapshot: GameSnapshot) {
 
   useEffect(() => {
     if (!finished) return
-    const timer = window.setTimeout(() => setRevealed(snapshot), gameOverDelayMs())
+    const timer = window.setTimeout(() => setRevealed(snapshot), gameOverDelayMs(snapshot.result))
     return () => window.clearTimeout(timer)
   }, [finished, snapshot])
 
@@ -1065,4 +1240,34 @@ function useMoveAnnouncements(
     if (snapshot.result) text += ` ${describeResult(snapshot.result, snapshot.turn, perspective).announcement}`
     announce(text)
   }, [snapshot, announce, perspective])
+}
+
+/**
+ * Plays every new move, whoever played it (the computer's too), and then 'win' or 'end' when it
+ * ends the game. A move is new when the list grows by exactly one: undo, a new game or a replay
+ * make no sound. Nothing plays while another screen shows, and what happened meanwhile does not
+ * play on return. The end of the game's sound belongs to the final position: undo, a new game or
+ * leaving the screen silences it, before it starts or while it plays.
+ */
+function useGameSounds(snapshot: GameSnapshot, hidden: boolean, perspective: Perspective | null) {
+  const previous = useRef(snapshot)
+  useEffect(() => {
+    const before = previous.current
+    previous.current = snapshot
+    if (hidden || before === snapshot || !snapshot.lastMove) return
+    if (snapshot.history.length !== before.history.length + 1) return
+    sounds.play(soundForMove(snapshot.lastMove))
+    if (!snapshot.result) return
+    return sounds.play(endOfGameSound(snapshot.result, perspective), endSoundDelay(snapshot.result))
+  }, [snapshot, hidden, perspective])
+}
+
+/** The mentor's warning plays its sound once, when it appears, unless `silent`. */
+function useWarningSound(warning: PendingWarning | null, silent: boolean) {
+  const heard = useRef<PendingWarning | null>(null)
+  useEffect(() => {
+    if (!warning || heard.current === warning) return
+    heard.current = warning
+    if (!silent) sounds.play('warning')
+  }, [warning, silent])
 }

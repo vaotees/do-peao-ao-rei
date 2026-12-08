@@ -37,11 +37,16 @@ export interface MentorPeekProps {
   suppressed?: boolean
   /** Where the keyboard focus goes when the bubble goes away under it ("×", for instance). */
   dismissFocusRef?: RefObject<HTMLElement | null>
+  /**
+   * Its screen is hidden while another one shows: announce nothing (its live region sits on
+   * <body>, outside the hidden screen), and repeat nothing of it when the screen shows again.
+   */
+  quiet?: boolean
   className?: string
 }
 
-export function MentorPeek({ view, onExpand, suppressed = false, dismissFocusRef, className }: MentorPeekProps) {
-  const announcement = useMentorAnnouncement(view.enabled ? view.message : null)
+export function MentorPeek({ view, onExpand, suppressed = false, dismissFocusRef, quiet = false, className }: MentorPeekProps) {
+  const announcement = useMentorAnnouncement(view.enabled ? view.message : null, quiet)
   // "×" hides this message only; the next one shows up again.
   const [dismissed, setDismissed] = useState<MentorMessage | null>(null)
   const mainRef = useRef<HTMLButtonElement>(null)

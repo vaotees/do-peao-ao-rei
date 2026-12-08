@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FEATURE_LABEL, MENTOR_FEATURES, PRESETS, PRESET_LABEL } from '../../mentor/settings'
-import { PrivateMentorSetup } from './PrivateMentorSetup'
+import { PrivateMentorSetup, type PrivateSetupStep } from './PrivateMentorSetup'
 
 afterEach(cleanup)
 
@@ -106,5 +106,95 @@ describe('PrivateMentorSetup', () => {
     expect(heading().textContent).toBe('Dois jogadores, um aparelho')
     click('Voltar')
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PrivateMentorSetup on the setup screen (no curtain step)', () => {
+  const HOST_LABEL: Record<PrivateSetupStep, string> = {
+    shared: 'Passo 1 de 2',
+    w: 'Passo 2 de 2 · Brancas',
+    handover: 'Passo 2 de 2',
+    b: 'Passo 2 de 2 · Pretas',
+  }
+  const stepLabel = (step: PrivateSetupStep) => HOST_LABEL[step]
+  const label = () => document.querySelector('.private-setup-step')?.textContent
+
+  it('starts with White’s private step and keeps the host’s curtain choice', () => {
+    const onComplete = vi.fn()
+    render(<PrivateMentorSetup onComplete={onComplete} onCancel={vi.fn()} skipCurtainStep initialCurtain={false} stepLabel={stepLabel} />)
+    expect(screen.queryByRole('switch', { name: 'Cortina entre os turnos' })).toBeNull()
+    expect(heading().textContent).toBe('Brancas, escolha seu mentor (só você vê)')
+    // The host moves the focus on mount, not the setup.
+    expect(document.activeElement).toBe(document.body)
+    expect(label()).toBe('Passo 2 de 2 · Brancas')
+    // Each step starts from the full mentor.
+    expect(radio('Mentor completo').checked).toBe(true)
+    fireEvent.click(radio('Mentor discreto'))
+    click('Pronto')
+    expect(heading().textContent).toBe('Passe o aparelho para as Pretas')
+    expect(label()).toBe('Passo 2 de 2')
+    click('Continuar')
+    expect(label()).toBe('Passo 2 de 2 · Pretas')
+    expect(radio('Mentor completo').checked).toBe(true)
+    fireEvent.click(radio('Sem mentor'))
+    click('Começar a partida')
+    expect(onComplete).toHaveBeenCalledWith({ curtain: false, settings: { w: PRESETS.discreet, b: PRESETS.off } })
+  })
+
+  it('goes back to the host from every step, never into White’s choice', () => {
+    const onCancel = vi.fn()
+    const { container } = render(
+      <PrivateMentorSetup onComplete={vi.fn()} onCancel={onCancel} skipCurtainStep stepLabel={stepLabel} />,
+    )
+    click('Voltar')
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    fireEvent.click(radio('Sem mentor'))
+    click('Pronto')
+    // The handover says nothing of White's choice; "Voltar" leaves the setup.
+    for (const word of SETTING_WORDS) expect(container.textContent).not.toContain(word)
+    click('Voltar')
+    expect(onCancel).toHaveBeenCalledTimes(2)
+    click('Continuar')
+    click('Voltar')
+    expect(onCancel).toHaveBeenCalledTimes(3)
+    // Still on Black's step: nothing here leads back to White's panel.
+    expect(container.querySelectorAll('.mentor-settings')).toHaveLength(1)
+    expect(heading().textContent).toBe('Pretas, escolha seu mentor (só você vê)')
+  })
+
+  it('shows the host’s line next to "Começar a partida" only, on Black’s step; the in-game setup has none', () => {
+    const NOTE = 'A partida atual vai terminar.'
+    const { unmount } = render(
+      <PrivateMentorSetup onComplete={vi.fn()} onCancel={vi.fn()} skipCurtainStep stepLabel={stepLabel} startNote={NOTE} />,
+    )
+    // White's step and the handover start nothing: no line there.
+    expect(screen.queryByText(NOTE)).toBeNull()
+    click('Pronto')
+    expect(screen.queryByText(NOTE)).toBeNull()
+    click('Continuar')
+    const start = screen.getByRole('button', { name: 'Começar a partida' })
+    const note = screen.getByText(NOTE)
+    // In the bar of buttons, and read with the button it is about.
+    expect(note.parentElement).toBe(start.parentElement)
+    expect(note.classList.contains('private-setup-note')).toBe(true)
+    expect(document.getElementById(start.getAttribute('aria-describedby')!)).toBe(note)
+    unmount()
+
+    // The in-game private setup (no startNote): nothing of it on any step.
+    render(<PrivateMentorSetup onComplete={vi.fn()} />)
+    for (const name of ['Continuar', 'Pronto', 'Continuar']) click(name)
+    expect(document.querySelector('.private-setup-note')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Começar a partida' }).hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('without a host to go back to, the 4-step setup has no "Voltar" after White’s step', () => {
+    render(<PrivateMentorSetup onComplete={vi.fn()} />)
+    click('Continuar')
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy()
+    click('Pronto')
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull()
+    click('Continuar')
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull()
+    expect(label()).toBe('Passo 4 de 4')
   })
 })

@@ -7,7 +7,9 @@
  *   the dialog around it stays open); a tap elsewhere, leaving with the mouse or moving focus
  *   away closes it too.
  * - The bubble lives in a portal on <body> with fixed positioning, so no scrolling card or
- *   dialog clips it. Its z-index sits above dialogs and below the hot-seat curtain.
+ *   dialog clips it. Its z-index sits above dialogs and below the hot-seat curtain. While its
+ *   term is out of sight (its screen hidden, as the game is while another screen shows), the
+ *   bubble hides too, and comes back with the term.
  *
  * GlossaryText and GlossarySegments render inline content: wrap them in a <p> (or similar).
  * Each definition sits in a [hidden] span next to its term, so the paragraph's textContent
@@ -27,7 +29,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { GLOSSARY, type GlossaryEntry } from '../../coach/glossary'
 import type { GlossaryTermId } from '../../coach/types'
 import { placeBubble, type BubblePlacement } from './bubblePlacement'
@@ -202,6 +204,12 @@ interface GlossaryBubbleProps {
   onClick: () => void
 }
 
+/** False while `element` is out of sight: inside a [hidden] screen or not rendered (display: none). */
+function isShown(element: Element): boolean {
+  if (element.closest('[hidden]')) return false
+  return typeof element.checkVisibility === 'function' ? element.checkVisibility() : true
+}
+
 /** The visual bubble (the definition reaches assistive tech through aria-describedby). */
 function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointerLeave, onClick }: GlossaryBubbleProps) {
   const [placement, setPlacement] = useState<BubblePlacement | null>(null)
@@ -211,6 +219,12 @@ function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointer
       const anchor = anchorRef.current
       const bubble = bubbleRef.current
       if (!anchor || !bubble) return
+      // Its term went out of sight with its screen (the game, while another screen shows): the
+      // bubble waits unplaced, so hidden, and comes back with the term.
+      if (!isShown(anchor)) {
+        setPlacement(null)
+        return
+      }
       const a = anchor.getBoundingClientRect()
       const b = bubble.getBoundingClientRect()
       setPlacement(
@@ -229,10 +243,22 @@ function GlossaryBubble({ anchorRef, bubbleRef, entry, onPointerEnter, onPointer
     }
     window.addEventListener('scroll', schedule, true)
     window.addEventListener('resize', schedule)
+    // The term's box changes, or vanishes with its screen: then the bubble hides at once, before
+    // the screen that replaces it paints.
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            const anchor = anchorRef.current
+            if (anchor && !isShown(anchor)) flushSync(() => setPlacement(null))
+            else schedule()
+          })
+    if (anchorRef.current) observer?.observe(anchorRef.current)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
+      observer?.disconnect()
     }
   }, [anchorRef, bubbleRef])
 

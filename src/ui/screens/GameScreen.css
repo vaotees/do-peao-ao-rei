@@ -15,6 +15,17 @@
   min-height: 0;
 }
 
+/* Another screen shows: the game waits out of sight (GameScreen's `hidden`). */
+.game-screen[hidden] {
+  display: none;
+}
+
+/* A glossary bubble pinned open in the mentor's message lives in a portal: it must not float over
+   the other screen meanwhile. The pieces guide has glossary terms of its own, so its bubbles stay. */
+body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
+  display: none;
+}
+
 .game-layout {
   /* Fallbacks until the first measurement. */
   --game-w: 100vw;
@@ -215,16 +226,28 @@
   /* The thermometer's column comes out of the side padding, and the same room is kept on the
      right, so the board stays centered (and its size never depends on anyone's settings). */
   --game-pad-x: max(var(--space-1), var(--game-pad) - var(--game-thermo-w) - var(--game-thermo-gap));
+  /* The mentor's bubble floats above the action bar (MentorPhone.css), over the bottom of this
+     box. Its room (the bubble and a gap) is kept free under the stage out of the height the board
+     does not use, so on most phones it covers neither the status line nor the own chip. The board
+     itself only gives it room on tablets (--game-peek-reserve), never on a small phone. Both are
+     the same for everyone, mentor or not: the board never depends on anyone's settings. */
+  --game-peek-room: 66px;
+  --game-peek-reserve: 0px;
   --game-board: max(
     var(--game-board-min),
     min(
       var(--game-w) - 2 * var(--game-pad-x) - 2 * (var(--game-thermo-w) + var(--game-thermo-gap)),
-      var(--game-h) - 2 * var(--game-pad) - 2 * var(--game-chip-h) - var(--game-status-h) - 3 * var(--game-gap)
+      var(--game-h) - 2 * var(--game-pad) - 2 * var(--game-chip-h) - var(--game-status-h) - 3 * var(--game-gap) -
+        var(--game-peek-reserve)
     )
   );
+  --game-stage-h: calc(2 * var(--game-chip-h) + var(--game-board) + var(--game-status-h) + 3 * var(--game-gap));
   display: grid;
   place-items: center;
   padding-inline: var(--game-pad-x);
+  padding-bottom: calc(
+    var(--game-pad) + clamp(0px, var(--game-h) - 2 * var(--game-pad) - var(--game-stage-h), var(--game-peek-room))
+  );
 }
 
 /* A thin thermometer column on the left of the board (6 px and a 4 px gap), mirrored by an
@@ -305,6 +328,7 @@
     --game-gap: var(--space-3);
     --game-chip-h: 56px;
     --game-status-h: 1.75rem;
+    --game-peek-reserve: var(--game-peek-room);
   }
 
   .game-screen--compact .game-action {
@@ -324,9 +348,12 @@
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
+  /* The bubble is in the side column here: no room under the stage. */
   .game-screen--compact .game-layout {
     --game-side-w: clamp(10rem, 28vw, 16rem);
+    --game-peek-reserve: 0px;
     padding-inline: var(--game-pad);
+    padding-bottom: var(--game-pad);
     --game-board: max(
       var(--game-board-min),
       min(
@@ -544,6 +571,27 @@
     gap: var(--space-1);
     padding-inline: var(--space-2);
     font-size: var(--text-sm);
+  }
+}
+
+/* Short windows (under 700 px of height, a laptop with its toolbars; SHORT_LAYOUT_QUERY): the
+   mentor's card keeps room for its title, a two-line message and its buttons. The padding and
+   the gaps get tighter as the window gets shorter (12 px and 8 px at 600 px of height, back to
+   the usual 24 px and 12 px at 700 px, so nothing jumps there), the notation key folds behind a
+   small button (MoveHistory foldLegend) and the move list keeps its title, the column names,
+   one row and that button. */
+@media (max-height: 699px) {
+  .game-screen--wide .game-layout {
+    --game-pad: clamp(var(--space-3), 12dvh - 60px, var(--space-5));
+    --game-gap: clamp(var(--space-2), 4dvh - 16px, var(--space-3));
+  }
+
+  .game-screen--wide .game-side {
+    --game-history-min: 9.75rem;
+  }
+
+  .game-screen--wide .game-controls {
+    padding: var(--game-gap);
   }
 }
 

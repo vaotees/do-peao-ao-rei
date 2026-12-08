@@ -1,13 +1,22 @@
 /**
- * Tiny hash router: "#/" (home) and "#/jogar" (game), each with an optional query after "?"
- * ("#/jogar?contra=computador&nivel=calmo&cor=brancas"). Hash routes work on GitHub Pages without
- * server rewrites. Stage 4 adds the home, setup and "Como as peças andam" screens to ROUTES.
+ * Tiny hash router. Hash routes work on GitHub Pages without server rewrites:
+ *   "#/"             home ("Jogue xadrez do seu jeito.")
+ *   "#/nova-partida" game setup ("Contra quem?", then "Seu mentor")
+ *   "#/jogar"        the game, configured by its query ("#/jogar?contra=computador&nivel=calmo&cor=brancas")
+ *   "#/pecas"        "Como as peças andam"
+ *   "#/sobre"        "Sobre"
+ * Every route may carry a query after "?". Unknown paths (and an empty hash) are the home screen.
+ * Each history entry the app adds remembers the route it was added from, so an in-app "Voltar"
+ * can be a real step back (navigateBack).
  */
 import { useMemo, useSyncExternalStore } from 'react'
 
 export const ROUTES = {
   home: '/',
+  setup: '/nova-partida',
   play: '/jogar',
+  guide: '/pecas',
+  about: '/sobre',
 } as const
 
 export type RouteName = keyof typeof ROUTES
@@ -63,17 +72,59 @@ export function hrefFor(route: RouteName, query?: RouteQuery): string {
   return `#${ROUTES[route]}${text ? `?${text}` : ''}`
 }
 
+/** In the state of every history entry the app adds: the route it was added from. */
+const FROM_KEY = 'xvFrom'
+
+/** The route the app added the current history entry from (null: a direct link, a typed address, a plain link). */
+function routeBefore(): RouteName | null {
+  const state: unknown = window.history.state
+  const from = state !== null && typeof state === 'object' ? (state as Record<string, unknown>)[FROM_KEY] : null
+  return typeof from === 'string' && Object.hasOwn(ROUTES, from) ? (from as RouteName) : null
+}
+
 export function navigate(route: RouteName, query?: RouteQuery, options: NavigateOptions = {}): void {
   const href = hrefFor(route, query)
-  if (!options.replace) {
-    window.location.hash = href.slice(1)
-    return
-  }
   if (window.location.hash === href) return
   const oldURL = window.location.href
-  window.history.replaceState(window.history.state, '', href)
-  // replaceState fires no event: tell the subscribers (useHashLocation) ourselves.
+  if (options.replace) {
+    // The entry before this one stays the same: so does what this entry remembers of it.
+    window.history.replaceState(window.history.state, '', href)
+  } else {
+    window.history.pushState({ [FROM_KEY]: parseHash(window.location.hash).route }, '', href)
+  }
+  // pushState and replaceState fire no event: tell the subscribers (useHashLocation) ourselves.
   window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: window.location.href }))
+}
+
+let goingBack = false
+
+/**
+ * An in-app "Voltar" to `route`. When the app added the current entry from that route (the
+ * entry before it is that screen), it goes back to it, so the browser's Back does not open the
+ * screen just left again. Otherwise (a direct link, a reload of an older entry, another way in)
+ * the current entry is replaced: Back never comes back to the screen left either.
+ */
+export function navigateBack(route: RouteName): void {
+  // A second tap before the browser is back would go back once more, out of the app.
+  if (goingBack) return
+  if (routeBefore() !== route) {
+    navigate(route, undefined, { replace: true })
+    return
+  }
+  goingBack = true
+  const from = window.location.href
+  const done = () => {
+    goingBack = false
+    window.clearTimeout(timer)
+    window.removeEventListener('hashchange', done)
+  }
+  window.addEventListener('hashchange', done)
+  // Should the browser not go back at all, this screen is left anyway.
+  const timer = window.setTimeout(() => {
+    done()
+    if (window.location.href === from) navigate(route, undefined, { replace: true })
+  }, 2000)
+  window.history.back()
 }
 
 function subscribe(onChange: () => void): () => void {

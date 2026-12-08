@@ -13,6 +13,10 @@
  *   the player who moved is gone at once, and the board takes no input meanwhile.
  * - The viewer is the side to move, but only when the setup is done, the game is not over, and
  *   the curtain is off or was lifted by that side. Otherwise nobody sees any help.
+ * - The setup screen (SetupScreen) can run the private setup before the game exists: the first
+ *   game then starts with it done (`initialSetup`), the curtain first if it is on.
+ * - Leaving the game screen (`away`, another screen shows) forgets who lifted the curtain:
+ *   whoever comes back may be the other player, so the curtain covers the board again at once.
  */
 import { useEffect, useState } from 'react'
 import type { Color } from '../../game/types'
@@ -40,6 +44,16 @@ function saveCurtainChoice(on: boolean): void {
   }
 }
 
+/**
+ * Keeps what both friends chose in the private setup, on this device only: each seat's settings
+ * under its own key (never one in the other's) and the shared curtain choice.
+ */
+export function savePrivateSetup({ curtain, settings }: PrivateMentorSetupResult): void {
+  setSeatSettings('local-w', settings.w)
+  setSeatSettings('local-b', settings.b)
+  saveCurtainChoice(curtain)
+}
+
 /** How long the curtain waits for the move to land on the board. */
 function curtainDelayMs(): number {
   return readDurationToken('--dur-medium', 280)
@@ -54,6 +68,16 @@ export interface HotSeatInput {
   turn: Color
   /** The game is over. */
   over: boolean
+  /**
+   * Another screen shows (the game waits, hidden): whoever comes back may be the other player,
+   * so the curtain covers the board again for the side to move (unless it is off).
+   */
+  away?: boolean
+  /**
+   * Both friends already chose their mentors and the curtain on the setup screen: the game
+   * started with this hook (its first `gameId`) skips the private setup. Read once, on mount.
+   */
+  initialSetup?: { curtain: boolean } | null
 }
 
 export interface HotSeat {
@@ -71,12 +95,23 @@ export interface HotSeat {
   liftCurtain: () => void
 }
 
-export function useHotSeat({ active, gameId, turn, over }: HotSeatInput): HotSeat {
-  const [setupDoneFor, setSetupDoneFor] = useState<number | null>(null)
-  const [curtainOn, setCurtainOn] = useState(true)
+export function useHotSeat({ active, gameId, turn, over, away = false, initialSetup = null }: HotSeatInput): HotSeat {
+  const [setupDoneFor, setSetupDoneFor] = useState<number | null>(() => (initialSetup ? gameId : null))
+  const [curtainOn, setCurtainOn] = useState(() => initialSetup?.curtain ?? true)
   const [liftedFor, setLiftedFor] = useState<{ gameId: number; color: Color } | null>(null)
-  // The curtain shows once the move had time to land (or at once, right after the setup).
-  const [coverReady, setCoverReady] = useState(false)
+  // The curtain shows once the move had time to land (or at once, right after the setup and
+  // when the game screen comes back).
+  const [coverReady, setCoverReady] = useState(() => initialSetup?.curtain === true)
+
+  // Leaving the game screen forgets who lifted the curtain; it is ready to cover at once.
+  const [wasAway, setWasAway] = useState(away)
+  if (away !== wasAway) {
+    setWasAway(away)
+    if (away) {
+      setLiftedFor(null)
+      setCoverReady(true)
+    }
+  }
 
   const setupDone = active && setupDoneFor === gameId
   // The end of the game forgets who lifted the curtain last: "Desfazer" from the final position
@@ -98,10 +133,9 @@ export function useHotSeat({ active, gameId, turn, over }: HotSeatInput): HotSea
     curtainOpen: wantsCover && coverReady,
     locked: active && (!setupDone || wantsCover),
     viewerColor: setupDone && !over && (!curtainOn || lifted) ? turn : null,
-    completeSetup: ({ curtain, settings }) => {
-      setSeatSettings('local-w', settings.w)
-      setSeatSettings('local-b', settings.b)
-      saveCurtainChoice(curtain)
+    completeSetup: (result) => {
+      const { curtain } = result
+      savePrivateSetup(result)
       setCurtainOn(curtain)
       setSetupDoneFor(gameId)
       setLiftedFor(null)

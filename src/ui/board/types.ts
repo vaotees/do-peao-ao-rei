@@ -34,6 +34,12 @@ export interface BoardViewProps {
   lastMove: { from: Square; to: Square } | null
   /** Square of the king in check (triggers the red "check wave"). */
   checkSquare: Square | null
+  /**
+   * The game just ended in checkmate (the parent knows the rules): the last move lands in slow
+   * motion and the wave on `checkSquare` is stronger and longer (finale.ts). Nothing of it with
+   * prefers-reduced-motion.
+   */
+  checkmate?: boolean
   /** Color whose pieces the user may pick up now; null = board is read-only. */
   movableColor: Color | null
   overlays?: BoardOverlays

@@ -1,0 +1,277 @@
+/*
+ * Hero board: a chess board in CSS-3D perspective, turning slowly, with standing pieces.
+ *
+ * 3D tree (every level keeps preserve-3d; no opacity, filter, overflow or mask on them, which
+ * would flatten the scene):
+ *   .hero3d             camera (perspective)
+ *   .hero3d-scene       the tilt, plus the resting angle (--hero-angle)
+ *   .hero3d-turntable   spins around the board's center (animation)
+ *     .hero3d-floor     the board's shadow and the logo's glow ring, below the board
+ *     .hero3d-side      the slab's four edges
+ *     .hero3d-board     the top face: bezel, squares and the pieces' contact shadows
+ *     .hero3d-piece     a point at the square's center
+ *       .hero3d-spin    counter-spins (animation in sync with the turntable)
+ *         .hero3d-stand undoes the resting angle and the tilt: the piece faces the viewer
+ *
+ * Only `transform` is animated, so the compositor does all the work.
+ */
+
+.hero3d {
+  /* The board's edge; the parent sets it. */
+  --hero-size: 260px;
+  /* Camera tilt (0 = seen from above) and the angle the board rests at (also with reduced motion). */
+  --hero-tilt: 57deg;
+  --hero-angle: -32deg;
+  /* One full turn: slow enough to feel calm (about 70 s). */
+  --hero-turn: calc(var(--dur-ambient) * 2.5);
+
+  --hero-thick: calc(var(--hero-size) * 0.045);
+  --hero-bezel: calc(var(--hero-size) * 0.032);
+  --hero-square: calc((var(--hero-size) - 2 * var(--hero-bezel)) / 8);
+  /* Pieces stand a bit taller than a square is wide (the King is about one square high). */
+  --hero-piece: calc(var(--hero-square) * 1.32);
+  --hero-floor-drop: calc(var(--hero-size) * -0.1);
+
+  /* Materials (Noite): a nebula slab with an azul rim light, floating over the logo's glow. */
+  --hero-frame: color-mix(in srgb, var(--color-brand-nebulosa) 62%, var(--color-bg-raised));
+  --hero-side-top: color-mix(in srgb, var(--color-brand-nebulosa) 74%, var(--color-bg-raised));
+  --hero-side-bottom: var(--color-bg-raised);
+  --hero-rim: color-mix(in srgb, var(--color-aurora-cyan) 45%, transparent);
+  --hero-contact: color-mix(in srgb, var(--color-on-primary) 52%, transparent);
+  --hero-shadow: color-mix(in srgb, var(--color-on-primary) 88%, transparent);
+  --hero-glow-opacity: 1;
+  --hero-sheen: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--color-square-light) 16%, transparent) 0%,
+    transparent 38%,
+    transparent 62%,
+    color-mix(in srgb, var(--color-on-primary) 10%, transparent) 100%
+  );
+  /* Masks only use the alpha channel; any opaque token will do. */
+  --hero-mask-ink: var(--color-on-primary);
+
+  position: relative;
+  width: calc(var(--hero-size) * 1.45);
+  height: calc(var(--hero-size) * 1.2);
+  /* Everything (the glow included) stays inside this box: it never spills behind the text
+     around it, nor makes the page scroll. The box holds the board at any angle. */
+  overflow: hidden;
+  perspective: calc(var(--hero-size) * 3.2);
+  perspective-origin: 50% 45%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero3d-scene {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  width: var(--hero-size);
+  height: var(--hero-size);
+  margin: calc(var(--hero-size) * -0.5) 0 0 calc(var(--hero-size) * -0.5);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--hero-tilt)) rotateZ(var(--hero-angle));
+}
+
+.hero3d-turntable {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: hero3d-spin var(--hero-turn) linear infinite;
+}
+
+/* ---------- Floor: the board's soft shadow and the logo's glow ring (a special moment) ---------- */
+
+.hero3d-floor {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  transform: translateZ(var(--hero-floor-drop));
+  background: radial-gradient(
+    closest-side,
+    var(--hero-shadow) 0%,
+    color-mix(in srgb, var(--hero-shadow) 45%, transparent) 52%,
+    transparent 70%
+  );
+}
+
+/* The ring turns with the board, so the logo's colors slowly travel around it. */
+.hero3d-floor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--gradient-brand);
+  opacity: var(--hero-glow-opacity);
+  /* Fades out well inside the box (the near edge must never be cut by it). */
+  -webkit-mask: radial-gradient(
+    closest-side,
+    transparent 54%,
+    var(--hero-mask-ink) 67%,
+    var(--hero-mask-ink) 75%,
+    transparent 91%
+  );
+  mask: radial-gradient(closest-side, transparent 54%, var(--hero-mask-ink) 67%, var(--hero-mask-ink) 75%, transparent 91%);
+}
+
+/* ---------- The slab ---------- */
+
+.hero3d-side {
+  position: absolute;
+  background: linear-gradient(var(--hero-side-top), var(--hero-side-bottom));
+}
+
+.hero3d-side--n,
+.hero3d-side--s {
+  left: 0;
+  width: 100%;
+  height: var(--hero-thick);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+
+.hero3d-side--n {
+  top: 0;
+}
+
+.hero3d-side--s {
+  top: 100%;
+}
+
+.hero3d-side--w,
+.hero3d-side--e {
+  top: 0;
+  width: var(--hero-thick);
+  height: 100%;
+  background: linear-gradient(to right, var(--hero-side-top), var(--hero-side-bottom));
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+
+.hero3d-side--w {
+  left: 0;
+}
+
+.hero3d-side--e {
+  left: 100%;
+}
+
+/* Top face: the bezel, the squares (a1 dark, h1 light) and a soft sheen. */
+.hero3d-board {
+  position: absolute;
+  inset: 0;
+  padding: var(--hero-bezel);
+  border-radius: calc(var(--hero-bezel) * 0.6);
+  background:
+    var(--hero-sheen) content-box,
+    repeating-conic-gradient(var(--color-square-dark) 0 25%, var(--color-square-light) 0 50%) 0 0 / 25% 25%
+      content-box,
+    var(--hero-frame) border-box;
+  box-shadow: inset 0 0 0 1px var(--hero-rim);
+}
+
+/* Where a piece touches the board: a soft shadow lying on the square. */
+.hero3d-contact {
+  position: absolute;
+  left: calc(var(--hero-bezel) + var(--col) * var(--hero-square));
+  top: calc(var(--hero-bezel) + var(--row) * var(--hero-square));
+  width: var(--hero-square);
+  height: var(--hero-square);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-contact) 0%, transparent 100%);
+}
+
+/* ---------- Standing pieces (billboards) ---------- */
+
+.hero3d-piece {
+  position: absolute;
+  left: calc(var(--hero-bezel) + (var(--col) + 0.5) * var(--hero-square));
+  top: calc(var(--hero-bezel) + (var(--row) + 0.5) * var(--hero-square));
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(1px);
+}
+
+.hero3d-spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: hero3d-counter-spin var(--hero-turn) linear infinite;
+}
+
+/* The glyph's base (y = 90 of its 100-unit box) sits on the square's center. */
+.hero3d-stand {
+  position: absolute;
+  left: calc(var(--hero-piece) * -0.5);
+  top: calc(var(--hero-piece) * -0.9);
+  width: var(--hero-piece);
+  height: var(--hero-piece);
+  transform-origin: 50% 90%;
+  transform: rotateZ(calc(var(--hero-angle) * -1)) rotateX(calc(var(--hero-tilt) * -1));
+}
+
+.hero3d-glyph {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes hero3d-spin {
+  from {
+    transform: rotateZ(0deg);
+  }
+
+  to {
+    transform: rotateZ(360deg);
+  }
+}
+
+@keyframes hero3d-counter-spin {
+  from {
+    transform: rotateZ(0deg);
+  }
+
+  to {
+    transform: rotateZ(-360deg);
+  }
+}
+
+/* Hidden tab or off screen: everything stops together (so the pieces keep facing the viewer). */
+.hero3d[data-playing='false'] .hero3d-turntable,
+.hero3d[data-playing='false'] .hero3d-spin {
+  animation-play-state: paused;
+}
+
+.hero3d[data-motion='still'] .hero3d-turntable,
+.hero3d[data-motion='still'] .hero3d-spin {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero3d-turntable,
+  .hero3d-spin {
+    animation: none;
+  }
+}
+
+/* ---------- Claro ---------- */
+
+[data-theme='light'] .hero3d {
+  --hero-frame: color-mix(in srgb, var(--color-brand-nebulosa) 10%, var(--color-bg-raised));
+  --hero-side-top: color-mix(in srgb, var(--color-brand-nebulosa) 22%, var(--color-bg-raised));
+  --hero-side-bottom: color-mix(in srgb, var(--color-brand-nebulosa) 40%, var(--color-bg-raised));
+  --hero-rim: color-mix(in srgb, var(--color-brand-nebulosa) 16%, transparent);
+  --hero-contact: color-mix(in srgb, var(--color-brand-nebulosa) 45%, transparent);
+  --hero-shadow: color-mix(in srgb, var(--color-brand-nebulosa) 42%, transparent);
+  --hero-glow-opacity: 0.7;
+}
+
+/* Windows High Contrast: the board is a picture with its own palette. */
+@media (forced-colors: active) {
+  .hero3d {
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,18 @@
+/* Winner's confetti: one full-screen canvas above the dialogs, never in the way of a click. */
+.confetti {
+  --confetti-z: calc(var(--z-modal) + 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--confetti-z);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Belt and braces: the component already draws nothing when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}

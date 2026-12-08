@@ -6,8 +6,8 @@
  *   element that opened it (or `finalFocusRef`) on close;
  * - Esc and a click on the scrim close it (unless `dismissible` is false);
  * - the rest of the page becomes `inert` while it is open (nested modals are supported: only the
- *   top one reacts to the keyboard). Live regions ([aria-live]) stay outside the inert area so
- *   announcements keep working.
+ *   top one reacts to the keyboard, and only it is usable, even when several open at once).
+ *   Live regions ([aria-live]) stay outside the inert area so announcements keep working.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -72,7 +72,11 @@ function ModalLayerContent({
     modalStack.push(token)
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
-    // Everything else on the page becomes inert while the modal is open.
+    // Everything else on the page becomes inert while the modal is open. Two modals that open in
+    // the same commit each find the other already on the page: the newest one (the top of the
+    // stack) must stay usable, so it undoes what the other did to it, and the other one waits,
+    // inert, until the top one closes.
+    layer.removeAttribute('inert')
     const madeInert: Element[] = []
     for (const element of Array.from(document.body.children)) {
       if (element === layer || element.tagName === 'SCRIPT') continue

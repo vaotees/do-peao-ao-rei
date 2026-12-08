@@ -7,7 +7,8 @@
  *   grid (role="grid")  squares: colors, last-move/selection tints, legal-target dots and
  *                       capture rings, coordinates; the only interactive layer
  *   fx                  mentor halos (glow), radar rings and the check glow/wave, under the
- *                       pieces so they never hide one
+ *                       pieces so they never hide one (checkmate: the mating move lands in
+ *                       slow motion, then a stronger, longer wave; see finale.ts)
  *   pieces              absolutely positioned sprites keyed by a stable identity
  *                       (pieceIdentity.ts): moves slide, captures dissolve, new pieces pop in
  *   marks               halo badges (✓ ! ✕) so the semáforo also reads without color
@@ -360,6 +361,7 @@ export function BoardView({
   legalTargets,
   lastMove,
   checkSquare,
+  checkmate = false,
   movableColor,
   overlays,
   onSquareActivate,
@@ -517,7 +519,13 @@ export function BoardView({
 
   return (
     <div
-      className={cx('board', turning && 'board--turning', dragging && 'board--dragging', className)}
+      className={cx(
+        'board',
+        turning && 'board--turning',
+        dragging && 'board--dragging',
+        checkmate && 'board--checkmate',
+        className,
+      )}
       data-orientation={orientation}
     >
       <div className="board-frame">
@@ -591,6 +599,7 @@ export function BoardView({
                 <span key={wave.serial} className="board-check-waves">
                   <span className="board-check-wave" />
                   <span className="board-check-wave board-check-wave--echo" />
+                  {checkmate && <span className="board-check-wave board-check-wave--last" />}
                 </span>
               </span>
             )}

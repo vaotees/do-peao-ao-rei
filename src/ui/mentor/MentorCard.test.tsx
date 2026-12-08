@@ -39,6 +39,22 @@ describe('MentorCard', () => {
     expect(card().getAttribute('data-tone')).toBe('praise')
   })
 
+  it('says nothing while quiet (its screen hidden), and repeats nothing of it afterwards', () => {
+    const ui = (message: keyof typeof SAMPLE_MESSAGES, quiet: boolean) => (
+      <MentorCard view={fakeMentorView({ message: SAMPLE_MESSAGES[message] })} actions={actions()} quiet={quiet} />
+    )
+    const { rerender } = render(ui('fork', false))
+    expect(liveText()).toBe(`Mentor: ${SAMPLE_MESSAGES.fork.text}`)
+    rerender(ui('fork', true))
+    expect(liveText()).toBe('')
+    rerender(ui('hint', true))
+    expect(liveText()).toBe('')
+    rerender(ui('hint', false))
+    expect(liveText()).toBe('')
+    rerender(ui('hanging', false))
+    expect(liveText()).toBe(`Mentor: ${SAMPLE_MESSAGES.hanging.text}`)
+  })
+
   it('offers "Por quê?" only when the message explains itself', () => {
     const { rerender } = render(
       <MentorCard view={fakeMentorView({ message: SAMPLE_MESSAGES.development })} actions={actions()} />,

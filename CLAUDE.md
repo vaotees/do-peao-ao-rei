@@ -1,6 +1,6 @@
 # Xadrezverso — guia do projeto
 
-Jogo de xadrez web que ensina enquanto você joga, para quem não sabe e quer aprender. Especificação completa: [docs/especificacao.md](docs/especificacao.md).
+Jogo de xadrez web: você joga contra o computador ou contra um amigo e, se quiser, liga um mentor que ensina enquanto você joga. Especificação completa: [docs/especificacao.md](docs/especificacao.md).
 
 ## Como trabalhar com o Estevão
 - Fale com ele em português simples, sem jargão.
@@ -15,6 +15,7 @@ Jogo de xadrez web que ensina enquanto você joga, para quem não sabe e quer ap
 - Base do Vite: `/apps.jogo-de-xadrez/` (GitHub Pages).
 
 ## Princípios
+- O Xadrezverso é, antes de tudo, um jogo de xadrez; o mentor e as ajudas são extras opcionais. Os textos (tela inicial, título da aba, Sobre, README) apresentam o jogo primeiro: a tela inicial diz "Jogue xadrez do seu jeito." (decisão posterior à especificação, que pedia "Aprenda xadrez jogando.").
 - "O motor calcula, o mentor explica": toda frase do mentor vem de fatos calculados pelo chess.js e pelo motor. Nada é inventado.
 - Ajuda individual e privada: cada jogador vê só a própria ajuda. Nada na tela, no histórico ou no estado compartilhado da partida revela a ajuda de outro jogador. As ajudas são calculadas só no dispositivo de quem joga.
 - Recurso de ajuda desligado não aparece de jeito nenhum (nem botão, nem barra, nem texto).

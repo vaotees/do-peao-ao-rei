@@ -566,7 +566,11 @@ export class TemplateExplainer implements Explainer {
     return message([first, second], tone, terms, joinReasons(why, secondWhy))
   }
 
-  /** Synchronous version of warn: why the viewer's (red) move is risky, before it is played. */
+  /**
+   * Synchronous version of warn: why the viewer's (red) move is risky, before it is played. The
+   * warning dialog's title already says "Cuidado com esse lance", so no text here starts with
+   * "Cuidado:" again.
+   */
   warnNow(facts: MoveFacts, context: PlayersContext = {}): MentorMessage {
     const them = sideOf(other(facts.mover), context.opponentName)
     const mine = wordsOfFacts(facts)
@@ -581,20 +585,20 @@ export class TemplateExplainer implements Explainer {
     if (facts.stalemate) {
       terms.push('afogamento')
       return message(
-        [`Cuidado: esse lance deixa o Rei ${them.of} afogado, e a partida termina empatada.`, better],
+        [`Esse lance deixa o Rei ${them.of} afogado, e a partida termina empatada.`, better],
         'danger',
         terms,
         `Depois desse lance, ${them.who} não ${v(them, 'estaria', 'estariam')} em xeque, mas não ${v(them, 'teria', 'teriam')} nenhum lance permitido.`,
       )
     }
-    if (facts.draw) return message(['Cuidado: com esse lance, a partida termina empatada.', better], 'warning', terms)
+    if (facts.draw) return message(['Com esse lance, a partida termina empatada.', better], 'warning', terms)
 
     if (facts.allowsMate) {
       terms.push('xeque-mate')
       const inMoves = facts.allowsMate.inMoves
       const first = reply?.givesMate
-        ? `Cuidado: depois desse lance, ${them.who} ${v(them, 'dá', 'dão')} xeque-mate com ${landing(wordsOfReply(reply))}.`
-        : `Cuidado: depois desse lance, ${them.who} ${v(them, 'consegue', 'conseguem')} forçar um xeque-mate em ${moveCount(inMoves)}.`
+        ? `Depois desse lance, ${them.who} ${v(them, 'dá', 'dão')} xeque-mate com ${landing(wordsOfReply(reply))}.`
+        : `Depois desse lance, ${them.who} ${v(them, 'consegue', 'conseguem')} forçar um xeque-mate em ${moveCount(inMoves)}.`
       const why = reply
         ? reply.givesMate
           ? `${ifYou(mine)}, ${goes(wordsOfReply(reply), them, yourVictim)} e dá xeque, e seu Rei não tem como escapar.`
