@@ -85,8 +85,8 @@
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 10px 30px -14px var(--glow-hint);
+    var(--shadow-ring) var(--color-accent),
+    var(--shadow-lift-md) var(--glow-hint);
 }
 
 /* The radio itself is invisible; the whole card shows its focus. */
@@ -124,7 +124,7 @@
 .mentor-intensity-bar {
   width: 5px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: color-mix(in srgb, var(--color-text) 24%, transparent);
 }
 
@@ -138,7 +138,7 @@
 
 .mentor-intensity-bar[data-lit] {
   background: var(--color-accent);
-  box-shadow: 0 0 6px var(--glow-hint);
+  box-shadow: var(--shadow-glow-xs) var(--glow-hint);
 }
 
 .mentor-preset-text {

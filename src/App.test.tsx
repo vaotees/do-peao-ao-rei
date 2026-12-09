@@ -116,11 +116,15 @@ async function computerPlays(move: string) {
   await flush(3000)
 }
 
-/** The in-game private setup of two friends: the curtain switch, then each one's mentor ("Sem mentor" unless told). */
+/**
+ * The in-game private setup of two friends: the curtain switch, then each one's mentor ("Sem
+ * mentor" unless told), each after a handover.
+ */
 function finishInGameSetup({ curtain, white = 'Sem mentor', black = 'Sem mentor' }: { curtain: boolean; white?: string; black?: string }) {
   const layer = () => within(setupLayer()!)
   const curtainSwitch = layer().getByRole('switch', { name: 'Cortina entre os turnos' })
   if ((curtainSwitch.getAttribute('aria-checked') === 'true') !== curtain) fireEvent.click(curtainSwitch)
+  fireEvent.click(layer().getByRole('button', { name: 'Continuar' }))
   fireEvent.click(layer().getByRole('button', { name: 'Continuar' }))
   fireEvent.click(layer().getByRole('radio', { name: white }))
   fireEvent.click(layer().getByRole('button', { name: 'Pronto' }))
@@ -417,6 +421,8 @@ describe('App: from the setup screen to the game', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Amigo no mesmo aparelho' }))
     expect(screen.getByRole('switch', { name: 'Cortina entre os turnos' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(button('Continuar'))
+    // White's handover, then White's own step.
+    fireEvent.click(button('Continuar'))
     fireEvent.click(screen.getByRole('radio', { name: 'Sem mentor' }))
     fireEvent.click(button('Pronto'))
     fireEvent.click(button('Continuar'))
@@ -571,7 +577,9 @@ describe('App: a new game while one is in progress', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Amigo no mesmo aparelho' }))
     fireEvent.click(button('Continuar'))
     expect(screen.queryByText(NOTE)).toBeNull()
-    // No mentor for either (no analysis to wait for in the game below).
+    // White's handover, then White's own step. No mentor for either (no analysis to wait for in
+    // the game below).
+    fireEvent.click(button('Continuar'))
     fireEvent.click(screen.getByRole('radio', { name: 'Sem mentor' }))
     fireEvent.click(button('Pronto'))
     fireEvent.click(button('Continuar'))
@@ -623,6 +631,7 @@ describe('App: a new game while one is in progress', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Começar' }))
     await flush(1000)
     const layer = () => within(setupLayer()!)
+    fireEvent.click(layer().getByRole('button', { name: 'Continuar' }))
     fireEvent.click(layer().getByRole('button', { name: 'Continuar' }))
     fireEvent.click(layer().getByRole('button', { name: 'Pronto' }))
     fireEvent.click(layer().getByRole('button', { name: 'Continuar' }))

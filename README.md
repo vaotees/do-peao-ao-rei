@@ -40,7 +40,8 @@ e escolhe o que ver:
 - **Narração:** depois de cada lance, uma ou duas frases sobre o que aconteceu e qual é a ameaça.
 - **Termômetro:** uma barra fina ao lado do tabuleiro mostra quem está melhor.
 - **Ajuda individual e privada:** cada jogador escolhe a própria ajuda ("Mentor completo",
-  "Mentor discreto", "Sem mentor" ou "Personalizar"), e o adversário nunca fica sabendo. As ajudas são
+  "Mentor discreto", "Sem mentor" ou "Personalizar"). Entre amigos, com a cortina entre os turnos,
+  cada um vê só a sua. Sem a cortina, os dois veem a ajuda de quem está na vez. As ajudas são
   calculadas só no aparelho de quem joga.
 - **Como as peças andam:** seis cartões animados, com o valor de cada peça e uma dica de ouro.
 
@@ -114,15 +115,17 @@ LICENSE. As dependências usadas têm estas licenças:
 
 | Dependência | Licença | Código-fonte |
 | --- | --- | --- |
-| [Stockfish](https://stockfishchess.org) (motor de xadrez) | GPLv3 | <https://github.com/official-stockfish/Stockfish> |
-| [stockfish.js](https://github.com/nmrugg/stockfish.js) (pacote npm `stockfish`, build WASM) | GPLv3 | <https://github.com/nmrugg/stockfish.js> |
+| [Stockfish](https://stockfishchess.org) 19 (motor de xadrez) | GPLv3 | <https://github.com/official-stockfish/Stockfish/tree/sf_19> |
+| [stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.1 (pacote npm `stockfish`, build WASM “lite”) | GPLv3 | <https://github.com/nmrugg/stockfish.js/tree/v19.0.1> |
 | [chess.js](https://github.com/jhlywa/chess.js) | BSD-2-Clause | <https://github.com/jhlywa/chess.js> |
 | [React](https://react.dev) | MIT | <https://github.com/facebook/react> |
 | Fontes [Archivo](https://github.com/Omnibus-Type/Archivo) e [Geist Mono](https://github.com/vercel/geist-font) (via Fontsource) | SIL Open Font License 1.1 | links ao lado |
 
 O Stockfish vai junto com o site, na pasta `stockfish/`, sem modificações e sob a
-[GPLv3](https://www.gnu.org/licenses/gpl-3.0.html). A página "Sobre" do app mostra esse aviso e o
-link para o código-fonte.
+[GPLv3](https://www.gnu.org/licenses/gpl-3.0.html): é o stockfish.js 19.0.1, baseado no Stockfish 19,
+e o arquivo `stockfish/VERSION.txt` diz a versão exata. A página "Sobre" do app mostra esse aviso, a
+versão e os links para o código-fonte dessas versões. Quando o pacote `stockfish` for atualizado, um
+teste avisa que é preciso atualizar as versões e os links na página "Sobre" e nesta tabela.
 
 O build também gera o arquivo `licencas-de-terceiros.txt`, com os avisos de direitos autorais e os
 textos completos das licenças do chess.js, do React e das fontes. Ele é publicado junto com o site,

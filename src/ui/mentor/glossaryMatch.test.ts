@@ -2,10 +2,23 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeMove } from '../../coach/analyzeMove'
 import { TemplateExplainer } from '../../coach/TemplateExplainer'
-import type { GlossaryTermId } from '../../coach/types'
+import type { GlossaryTermId, MentorMessage } from '../../coach/types'
 import { splitGlossaryTerms, type GlossarySegment } from './glossaryMatch'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+/** 1.f3 e5 2.g4: Black mates with Qh4#. */
+const FOOLS_G4 = 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2'
+/** Italian game: White can castle. */
+const ITALIAN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'
+/** The Knight on b5 forks the Rook on a8 and the King on e8 from c7. */
+const FORK_CHECK = 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'
+/** White mates in 2 along the e-file: 1.Re8+ Rxe8 2.Qxe8#. */
+const BACK_RANK = '3r2k1/5ppp/8/8/8/8/4RPPP/4Q1K1 w - - 0 1'
+const BACK_RANK_ENGINE = { bestScore: { kind: 'mate' as const, moves: 2 }, moveScore: { kind: 'mate' as const, moves: 2 }, pv: ['e2e8', 'd8e8', 'e1e8'] }
+/** A lone Rook against a lone King: Ra8+ checks. */
+const ROOK = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'
+/** The Pawn promotes on e8 with check: the new Queen sees the King on a4 along the diagonal. */
+const PROMOTION_CHECK = '8/4P3/8/8/k7/8/8/4K3 w - - 0 1'
 const explainer = new TemplateExplainer()
 
 /** "text [term:id] text" view of the segments, easy to compare. */
@@ -41,6 +54,21 @@ describe('splitGlossaryTerms', () => {
     expect(split('Duas peças penduradas no centro.', ['peca-pendurada', 'centro']).marked).toBe(
       'Duas [peças penduradas:peca-pendurada] no [centro:centro].',
     )
+  })
+
+  it('marks a promotion verb with its pronoun as one word, and every other form as before', () => {
+    expect(split('Dica: avance o Peão para e8 e promova-o a Dama.', ['promocao']).marked).toBe(
+      'Dica: avance o Peão para e8 e [promova-o:promocao] a Dama.',
+    )
+    for (const word of ['promova-o', 'Promova-a', 'promovê-lo', 'promovê-la', 'promovê-los']) {
+      expect(split(`Vale ${word} agora.`, ['promocao']).marked).toBe(`Vale [${word}:promocao] agora.`)
+    }
+    for (const word of ['promoção', 'Promoção', 'promoções', 'promover', 'promoveu', 'promoveram', 'promova']) {
+      expect(split(`Vale ${word} agora.`, ['promocao']).marked).toBe(`Vale [${word}:promocao] agora.`)
+    }
+    // Only the pronouns o, a, lo, la (and their plurals) join the word, and only a verb takes them.
+    expect(split('promova-lhe', ['promocao']).marked).toBe('[promova:promocao]-lhe')
+    expect(split('promoção-o', ['promocao']).marked).toBe('[promoção:promocao]-o')
   })
 
   it('gives "xeque-mate" priority over the "xeque" inside it', () => {
@@ -92,5 +120,27 @@ describe('splitGlossaryTerms', () => {
     })
     // The segments always rebuild the original text.
     expect(hangingSplit.segments.map((s) => s.text).join('')).toBe(hanging.text)
+  })
+
+  it('keeps each hint’s glossary term as a whole word the tooltip finds', () => {
+    const promotion = explainer.hintNow(analyzeMove(PROMOTION_CHECK, 'e7e8q'))
+    const cases: Array<[MentorMessage, GlossaryTermId, string]> = [
+      [explainer.hintNow(analyzeMove(FOOLS_G4, 'Qh4#')), 'xeque-mate', 'xeque-mate'],
+      [explainer.hintNow(analyzeMove(BACK_RANK, 'Re8+', BACK_RANK_ENGINE)), 'xeque-mate', 'xeque-mate'],
+      [explainer.hintNow(analyzeMove(FORK_CHECK, 'Nc7+')), 'garfo', 'garfo'],
+      [explainer.hintNow(analyzeMove(ITALIAN, 'O-O')), 'roque', 'roque'],
+      [explainer.hintNow(analyzeMove(START, 'Nc3')), 'desenvolvimento', 'desenvolvimento'],
+      [explainer.hintNow(analyzeMove(ROOK, 'Ra8+')), 'xeque', 'xeque'],
+      [explainer.hintNow(analyzeMove(START, 'e4')), 'centro', 'centro'],
+      [promotion, 'promocao', 'promova-o'],
+      [promotion, 'xeque', 'xeque'],
+    ]
+    for (const [msg, id, word] of cases) {
+      expect(msg.terms).toContain(id)
+      const found = splitGlossaryTerms(msg.text, msg.terms).segments.filter((segment) => segment.kind === 'term')
+      expect(found, msg.text).toContainEqual({ kind: 'term', text: word, id })
+    }
+    // A promotion with check says the check, so no chip is left over after the sentence.
+    expect(splitGlossaryTerms(promotion.text, promotion.terms).unmatched).toEqual([])
   })
 })

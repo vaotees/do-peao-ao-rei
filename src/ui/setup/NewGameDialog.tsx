@@ -1,7 +1,8 @@
 /**
  * "Nova partida": chooses the opponent of the next game (OpponentSetup) and starts it. Opens with
  * the current game's configuration preselected. When a game is being played, the dialog itself
- * says so ("A partida atual vai terminar."): there is no separate confirmation step.
+ * says so (ENDS_GAME_NOTE, "A partida atual vai terminar."): there is no separate confirmation
+ * step.
  *
  * The title and the "Cancelar" / "Começar" buttons always stay in view; on short screens only the
  * options scroll between them, and a soft fade on an edge shows there is more to see.
@@ -9,6 +10,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { GameConfig } from '../../game/config'
 import { Dialog } from '../components/Dialog'
+import { ENDS_GAME_NOTE } from '../game/gameText'
 import { OpponentSetup } from './OpponentSetup'
 import './NewGameDialog.css'
 
@@ -39,7 +41,7 @@ export function NewGameDialog({ open, config, inProgress, onStart, onClose, fina
       open={open}
       onClose={onClose}
       title="Nova partida"
-      description={inProgress ? 'A partida atual vai terminar.' : undefined}
+      description={inProgress ? ENDS_GAME_NOTE : undefined}
       className="new-game-dialog"
       initialFocusRef={firstFieldRef}
       finalFocusRef={finalFocusRef}

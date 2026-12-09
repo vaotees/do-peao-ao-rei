@@ -43,6 +43,23 @@ describe('MoveHistory', () => {
     expect(body.hidden).toBe(false)
   })
 
+  it('lets the keyboard reach the list to scroll it: a focusable region with its own name', () => {
+    render(<MoveHistory history={historyOf('e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6')} />)
+    // Safari never focuses a scroll box by itself: without this, older moves are out of reach.
+    const list = screen.getByRole('region', { name: 'Histórico de lances' })
+    expect(list.classList.contains('history-scroll')).toBe(true)
+    expect(list.tabIndex).toBe(0)
+    list.focus()
+    expect(document.activeElement).toBe(list)
+    // The table inside keeps its caption, and the region's name does not repeat it.
+    const table = within(list).getByRole('table', { name: 'Lances da partida' })
+    expect(table.querySelector('caption')?.textContent).not.toBe(list.getAttribute('aria-label'))
+    // Nothing to scroll before the first move: no list, no region.
+    cleanup()
+    render(<MoveHistory history={[]} sideToMove="w" />)
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
   it('keeps the latest move in view when the list box resizes, unless the player scrolled up', () => {
     const observers: Array<() => void> = []
     vi.stubGlobal(

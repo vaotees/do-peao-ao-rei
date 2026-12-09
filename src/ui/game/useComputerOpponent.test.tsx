@@ -55,6 +55,13 @@ function setup(props: Partial<HookProps> = {}) {
 /** Lets timers and promise callbacks run. */
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
+/** The computer answers its pending search with `move`, and the reply lands. */
+async function computerReplies(t: ReturnType<typeof setup>, move: string) {
+  await wait(0)
+  t.engine().latestPending()!.reply(move)
+  await wait(5000)
+}
+
 describe('useComputerOpponent', () => {
   it('replies on its own turn only, never faster than the minimum thinking time', async () => {
     const t = setup({ personality: 'equilibrado', color: 'b' })
@@ -282,9 +289,12 @@ describe('useComputerOpponent', () => {
     t.play('e4')
     await wait(0)
     const first = t.engine()
+    expect(t.current().opponent.failure).toBeNull()
     act(() => first.failLoading())
     await wait(0)
     expect(t.current().opponent.status).toBe('error')
+    // It never got ready in this game.
+    expect(t.current().opponent.failure).toBe('load')
     expect(t.current().opponent.thinking).toBe(false)
 
     act(() => t.current().opponent.retry())
@@ -293,12 +303,12 @@ describe('useComputerOpponent', () => {
     const second = t.engine()
     expect(second).not.toBe(first)
     expect(second.newGameCalls).toBe(1)
-    expect(t.current().opponent.status).toBe('loading')
+    expect(t.current().opponent).toMatchObject({ status: 'loading', failure: null })
     expect(t.current().opponent.thinking).toBe(true)
     act(() => second.finishLoading())
     second.latestPending()!.reply('e7e5')
     await wait(PERSONALITIES.equilibrado.minThinkMs)
-    expect(t.current().opponent.status).toBe('ready')
+    expect(t.current().opponent).toMatchObject({ status: 'ready', failure: null })
     expect(t.history()).toEqual(['e4', 'e5'])
   })
 
@@ -309,6 +319,8 @@ describe('useComputerOpponent', () => {
     t.engine().latestPending()!.fail(new Error('boom'))
     await wait(0)
     expect(t.current().opponent.status).toBe('error')
+    // The engine was ready: the computer stopped, it did not fail to load.
+    expect(t.current().opponent.failure).toBe('stopped')
     expect(t.current().opponent.thinking).toBe(false)
   })
 
@@ -317,7 +329,7 @@ describe('useComputerOpponent', () => {
     await wait(0)
     expect(t.current().opponent.status).toBe('ready')
     act(() => t.engine().setStatus('error'))
-    expect(t.current().opponent.status).toBe('error')
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'stopped' })
   })
 
   it('treats an illegal answer like a broken engine', async () => {
@@ -326,7 +338,7 @@ describe('useComputerOpponent', () => {
     await wait(0)
     t.engine().latestPending()!.reply('e2e4')
     await wait(5000)
-    expect(t.current().opponent.status).toBe('error')
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'stopped' })
     expect(t.history()).toEqual(['e4'])
   })
 
@@ -336,9 +348,70 @@ describe('useComputerOpponent', () => {
     await wait(0)
     t.engine().latestPending()!.reply(null)
     await wait(5000)
-    expect(t.current().opponent.status).toBe('error')
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'stopped' })
     expect(t.current().opponent.thinking).toBe(false)
     expect(t.history()).toEqual(['e4'])
+  })
+
+  it('once the computer worked in a game, a later failure is a stop, even if a retry cannot load it', async () => {
+    const t = setup()
+    t.play('e4')
+    await computerReplies(t, 'e7e5')
+    t.play('d4')
+    await wait(0)
+    t.engine().latestPending()!.fail(new Error('boom'))
+    await wait(0)
+    expect(t.current().opponent.failure).toBe('stopped')
+
+    // The fresh engine of "Tentar de novo" does not load: still the same trouble, mid-game.
+    configureEngine = (engine) => {
+      engine.autoLoad = false
+    }
+    act(() => t.current().opponent.retry())
+    await wait(0)
+    expect(t.current().opponent).toMatchObject({ status: 'loading', failure: null })
+    act(() => t.engine().failLoading())
+    await wait(0)
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'stopped' })
+    expect(t.history()).toEqual(['e4', 'e5', 'd4'])
+  })
+
+  it('a computer that only got ready after a retry has stopped when it fails later', async () => {
+    configureEngine = (engine) => {
+      engine.autoLoad = false
+    }
+    const t = setup()
+    await wait(0)
+    act(() => t.engine().failLoading())
+    await wait(0)
+    expect(t.current().opponent.failure).toBe('load')
+    act(() => t.current().opponent.retry())
+    await wait(0)
+    act(() => t.engine().finishLoading())
+    expect(t.current().opponent).toMatchObject({ status: 'ready', failure: null })
+    t.play('e4')
+    await wait(0)
+    t.engine().latestPending()!.reply(null)
+    await wait(5000)
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'stopped' })
+  })
+
+  it('counts per game: a new game whose computer never gets ready failed to load', async () => {
+    const t = setup()
+    t.play('e4')
+    await computerReplies(t, 'e7e5')
+    act(() => t.engine().setStatus('error'))
+    expect(t.current().opponent.failure).toBe('stopped')
+
+    // A new game: the engine starts loading again, and this time it never gets ready.
+    t.engine().autoLoad = false
+    act(() => t.current().api.reset())
+    t.rerender({ personality: 'equilibrado', color: 'b', gameId: 1 })
+    await wait(0)
+    expect(t.current().opponent).toMatchObject({ status: 'loading', failure: null })
+    act(() => t.engine().failLoading())
+    await wait(0)
+    expect(t.current().opponent).toMatchObject({ status: 'error', failure: 'load' })
   })
 
   it('starts every new game without the previous error', async () => {

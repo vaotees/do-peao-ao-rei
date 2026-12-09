@@ -17,6 +17,9 @@
  * - When the engine fails (it could not load, it crashed, or a search failed for any reason other
  *   than a cancel), the status becomes 'error'; retry() throws the engine away and starts a fresh
  *   one. Errors belong to one game: a new game starts clean.
+ * - `failure` tells the two kinds of trouble apart: 'load' while the computer never got ready in
+ *   this game (most likely the download), 'stopped' once it had been working in this game (its
+ *   engine was ready) and failed afterwards, even if a retry's fresh engine then fails to load.
  * Only the "opponent" engine is used here: its Skill Level and randomness never reach the private
  * analysis engine.
  */
@@ -30,6 +33,12 @@ import type { ChessGameApi } from '../../game/useChessGame'
 
 /** 'off': no computer in this game; 'loading': "Preparando o computador…". */
 export type ComputerStatus = 'off' | 'loading' | 'ready' | 'error'
+
+/**
+ * Why the computer cannot play: it never got ready in this game ('load'), or it had been working
+ * and then failed ('stopped': a crash, a search that never ended, a missing or illegal move).
+ */
+export type ComputerFailure = 'load' | 'stopped'
 
 /** The part of the game API the computer needs. */
 export type ComputerOpponentGame = Pick<ChessGameApi, 'snapshot' | 'game' | 'moveFromNotation'>
@@ -50,6 +59,8 @@ export const SLOW_LOADING_MS = 10_000
 
 export interface ComputerOpponent {
   status: ComputerStatus
+  /** While the status is 'error': what went wrong (see ComputerFailure). Null otherwise. */
+  failure: ComputerFailure | null
   /** While loading: how much of the engine is downloaded (0..1), or null when unknown. */
   progress: number | null
   /** Loading has lasted SLOW_LOADING_MS or more (only while the status is 'loading'). */
@@ -94,6 +105,11 @@ export function useComputerOpponent(api: ComputerOpponentGame, options: Computer
   const engineStatus = useEngineStatus('opponent', enabled)
   const loadProgress = useEngineLoadProgress('opponent', enabled)
   const thinking = enabled && !failed && snapshot.result === null && snapshot.turn === color
+
+  // The game in which the engine was seen ready: from then on, a failure in that game means the
+  // computer stopped, not that it never got ready.
+  const [readyGame, setReadyGame] = useState<number | null>(null)
+  if (enabled && engineStatus === 'ready' && readyGame !== gameId) setReadyGame(gameId)
 
   const latest = useRef({ api, onMove })
   useLayoutEffect(() => {
@@ -185,6 +201,7 @@ export function useComputerOpponent(api: ComputerOpponentGame, options: Computer
 
   return {
     status,
+    failure: failed ? (readyGame === gameId ? 'stopped' : 'load') : null,
     progress: loading ? loadProgress : null,
     slowLoading: loading && slowRun === run,
     thinking,

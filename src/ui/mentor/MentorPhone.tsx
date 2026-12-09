@@ -7,10 +7,17 @@
  *   keyboard focus to `dismissFocusRef` (the bar's "Mentor" button, which opens the same
  *   message). A new message replaces the bubble: the focus inside it moves to the new one (or to
  *   `dismissFocusRef` when no bubble is left). While the analysis engine loads it shows a small
- *   "Preparando o mentor…" pill instead. It also announces new messages politely, so keep it
- *   mounted (with `suppressed`) while the sheet is open.
+ *   "Preparando o mentor…" pill instead; when the engine could not be prepared, the desktop
+ *   card's calm line ("Não deu para preparar a análise agora…") the same way, so the halos and
+ *   "Dica" that stop meanwhile do not stop without a word. That line takes two lines and covers
+ *   the status line on short phones, so its "×" ("Dispensar aviso") hides it until the engine
+ *   gets ready again, and moves the focus to `dismissFocusRef` as a message's does. Both belong
+ *   to the viewer's own view (a viewer whose help needs no engine never sees them). It also
+ *   announces new messages politely, so keep it mounted (with `suppressed`) while the sheet is
+ *   open.
  * - MentorSheet: the full message in a bottom sheet, with "Por quê?", "Dica" and a way into
- *   the viewer's own settings.
+ *   the viewer's own settings. It says "Só você vê" only while that is true (`helpIsPrivate`):
+ *   not between two friends who turned the curtain off. The bubble never claims privacy.
  * - MentorHintButton / MentorButton (MentorButtons.tsx): "Dica" and "Mentor" for the bar.
  * Nothing renders when every help is off (view.enabled false).
  */
@@ -23,7 +30,7 @@ import { IconButton } from '../components/IconButton'
 import { LiveRegion } from '../components/LiveRegion'
 import { MentorContent, MentorOrb } from './MentorContent'
 import { MentorIcon } from './MentorIcon'
-import { STATUS_PREPARING, STATUS_THINKING } from './mentorText'
+import { STATUS_ERROR, STATUS_PREPARING, STATUS_THINKING } from './mentorText'
 import { objectKey } from './messageKey'
 import { useFocusRescue } from './useFocusRescue'
 import { useMentorAnnouncement } from './useMentorAnnouncement'
@@ -49,6 +56,10 @@ export function MentorPeek({ view, onExpand, suppressed = false, dismissFocusRef
   const announcement = useMentorAnnouncement(view.enabled ? view.message : null, quiet)
   // "×" hides this message only; the next one shows up again.
   const [dismissed, setDismissed] = useState<MentorMessage | null>(null)
+  // "×" on the analysis error hides it until the engine gets ready again. Not on every change of
+  // status: each turn tries again (error, loading, error), and the line would keep coming back.
+  const [errorDismissed, setErrorDismissed] = useState(false)
+  if (errorDismissed && view.engineStatus === 'ready') setErrorDismissed(false)
   const mainRef = useRef<HTMLButtonElement>(null)
   const rescue = useFocusRescue(() => mainRef.current ?? dismissFocusRef?.current)
   if (!view.enabled) return null
@@ -56,6 +67,7 @@ export function MentorPeek({ view, onExpand, suppressed = false, dismissFocusRef
   const { message } = view
   const showMessage = !suppressed && message !== null && message !== dismissed
   const showPreparing = !suppressed && message === null && view.engineStatus === 'loading'
+  const showError = !suppressed && !errorDismissed && message === null && view.engineStatus === 'error'
 
   return (
     <>
@@ -87,6 +99,22 @@ export function MentorPeek({ view, onExpand, suppressed = false, dismissFocusRef
             <span className="mentor-peek-status-text">{STATUS_PREPARING}</span>
           </div>
         )}
+        {showError && (
+          <div className="mentor-peek mentor-peek--status mentor-peek--error" data-tone="info">
+            <MentorOrb tone="idle" size="sm" />
+            <span className="mentor-peek-status-text">{STATUS_ERROR}</span>
+            <IconButton
+              icon="close"
+              label="Dispensar aviso"
+              variant="ghost"
+              className="mentor-peek-close"
+              onClick={() => {
+                dismissFocusRef?.current?.focus({ preventScroll: true })
+                setErrorDismissed(true)
+              }}
+            />
+          </div>
+        )}
       </div>
       <LiveRegion announcement={announcement} />
     </>
@@ -101,9 +129,22 @@ export interface MentorSheetProps {
   /** Opens the viewer's own mentor settings ("Ajustar meu mentor"); the button exists only when given. */
   onOpenSettings?: () => void
   finalFocusRef?: RefObject<HTMLElement | null>
+  /**
+   * The help shows to the viewer alone (default): the sheet says "Só você vê". False between two
+   * friends who turned the curtain off: the help shows on the screen in front of both.
+   */
+  helpIsPrivate?: boolean
 }
 
-export function MentorSheet({ open, onClose, view, actions, onOpenSettings, finalFocusRef }: MentorSheetProps) {
+export function MentorSheet({
+  open,
+  onClose,
+  view,
+  actions,
+  onOpenSettings,
+  finalFocusRef,
+  helpIsPrivate = true,
+}: MentorSheetProps) {
   const { message, engineStatus, thinking } = view
   const loading = engineStatus === 'loading'
   const status = loading && message ? STATUS_PREPARING : thinking && !loading ? STATUS_THINKING : null
@@ -123,14 +164,16 @@ export function MentorSheet({ open, onClose, view, actions, onOpenSettings, fina
       className="mentor-sheet"
     >
       <p className="mentor-sheet-private">
-        <MentorIcon name="lock" size={12} />
-        <span>Só você vê</span>
-        {status && (
+        {helpIsPrivate && (
           <>
-            <span aria-hidden="true">·</span>
-            <span className="mentor-sheet-status">{status}</span>
+            <MentorIcon name="lock" size={12} />
+            <span>Só você vê</span>
           </>
         )}
+        {helpIsPrivate && status && <span aria-hidden="true">·</span>}
+        {status && <span className="mentor-sheet-status">{status}</span>}
+        {/* Never an empty line: the message under it stays put while "pensando…" comes and goes. */}
+        {!helpIsPrivate && !status && <span aria-hidden="true">{'\u00a0'}</span>}
       </p>
       <div className="mentor-sheet-message" data-tone={message?.tone ?? 'idle'}>
         <MentorOrb tone={message?.tone ?? 'idle'} busy={loading || thinking} />

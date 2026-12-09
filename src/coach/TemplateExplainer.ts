@@ -5,6 +5,13 @@
  * - Pieces are named in full (Rei, Dama, Torre, Bispo, Cavalo, Peão) and squares look like "e4".
  * - Moves are told in words ("a Dama captura o Peão em f7"), never in notation: the notation
  *   lives in the move list only.
+ * - At most one colon per sentence. A hint is one sentence whose advice and reason are joined
+ *   in words ("Dica: leve sua Dama para h4 e dê xeque-mate!").
+ * - No praise for a move the facts flag. When the viewer's own move allows a mate, leaves a piece
+ *   hanging or got a red light, the first sentence only says what was played ("Você fez o
+ *   roque.") and the second one warns. The opponent's castling is said to protect the King only
+ *   when it allows no mate and leaves no piece hanging, and a hinted castling promises a safer
+ *   King only when it allows no mate.
  * - The mentor speaks to the viewer as "você". The other player is named by color between two
  *   friends ("As Pretas jogaram…") and by personality against the computer ("O Calmo jogou…").
  * - "Por quê?" (`why`) explains the same message with the facts behind it (what is attacked or
@@ -226,15 +233,24 @@ function would(m: MoveWords, victim: (piece: PieceSymbol, square: Square) => str
   return `${the(m.piece)} iria para ${m.to}${becomes}`
 }
 
-/** The hinted move, as advice: "leve seu Cavalo para f3", "capture o Peão em d5 com seu Peão". */
-function imperative(m: MoveWords): string {
-  if (m.castle) return 'faça o roque'
+/** The hinted move, step by step: ["avance o Peão para e8", "promova-o a Dama"]. */
+function adviceSteps(m: MoveWords): string[] {
+  if (m.castle) return ['faça o roque']
   if (m.promotion) {
     const how = m.capture ? `capture ${the(m.capture)} em ${m.to} com o Peão` : `avance o Peão para ${m.to}`
-    return `${how} e promova-o a ${name(m.promotion)}`
+    return [how, `promova-o a ${name(m.promotion)}`]
   }
-  if (m.capture) return `capture ${the(m.capture)} em ${m.captureSquare ?? m.to} com ${your(m.piece)}`
-  return `leve ${your(m.piece)} para ${m.to}`
+  if (m.capture) return [`capture ${the(m.capture)} em ${m.captureSquare ?? m.to} com ${your(m.piece)}`]
+  return [`leve ${your(m.piece)} para ${m.to}`]
+}
+
+/**
+ * The hinted move as advice, with any steps that follow it in one list: "leve seu Cavalo para
+ * f3", "leve sua Dama para h4 e dê xeque-mate", "avance o Peão para e8, promova-o a Dama e dê
+ * xeque".
+ */
+function imperative(m: MoveWords, ...then: string[]): string {
+  return list([...adviceSteps(m), ...then])
 }
 
 const plainVictim = (piece: PieceSymbol, square: Square) => `${the(piece)} em ${square}`
@@ -435,8 +451,10 @@ export class TemplateExplainer implements Explainer {
     if (facts.draw) return message(['A partida terminou empatada.'], 'info', terms)
 
     const myHanging = mine ? facts.hangingAfter[0] : undefined
-    // The engine flagged the viewer's move: no praise for it (it hangs a piece or allows a mate).
-    const risky = mine && (facts.allowsMate !== undefined || context.light === 'bad' || myHanging !== undefined)
+    // The facts show the move backfires on its mover: it allows a mate or leaves a piece hanging.
+    const backfires = facts.allowsMate !== undefined || facts.hangingAfter.length > 0
+    // No praise for the viewer's move when it backfires or the engine judged it red.
+    const risky = mine && (backfires || context.light === 'bad')
     // A check given along the way (a capture, castling or a promotion with check).
     const theyChecked = facts.check ? ` e ${v(them, 'deu', 'deram')} xeque: proteja seu Rei` : ''
 
@@ -444,9 +462,16 @@ export class TemplateExplainer implements Explainer {
     let first: string
     if (facts.castle) {
       terms.push('roque')
-      if (mine) first = `Você fez o roque${facts.check ? ' e deu xeque' : ''}: seu Rei ficou mais protegido e a Torre entrou no jogo.`
-      else if (facts.check) first = `${them.Who} ${v(them, 'fez', 'fizeram')} o roque${theyChecked}.`
-      else first = `${them.Who} ${v(them, 'fez', 'fizeram')} o roque para proteger o Rei.`
+      if (mine) {
+        const gaveCheck = facts.check ? ' e deu xeque' : ''
+        first = risky
+          ? `Você fez o roque${gaveCheck}.`
+          : `Você fez o roque${gaveCheck}: seu Rei ficou mais protegido e a Torre entrou no jogo.`
+      } else if (facts.check) {
+        first = `${them.Who} ${v(them, 'fez', 'fizeram')} o roque${theyChecked}.`
+      } else {
+        first = `${them.Who} ${v(them, 'fez', 'fizeram')} o roque${backfires ? '' : ' para proteger o Rei'}.`
+      }
     } else if (facts.promotion) {
       terms.push('promocao')
       if (mine) {
@@ -673,11 +698,17 @@ export class TemplateExplainer implements Explainer {
     )
   }
 
-  /** Synchronous version of hint. `facts` describe the engine's best move. */
+  /**
+   * Synchronous version of hint. `facts` describe the engine's best move. One sentence with the
+   * advice and its reason, whose only colon follows "Dica" ("Dica: leve seu Cavalo para e5 para
+   * fazer um garfo, atacando a Torre e a Dama ao mesmo tempo.").
+   */
   hintNow(facts: MoveFacts, context: HintContext = {}): MentorMessage {
     const them = sideOf(other(facts.mover), context.opponentName)
     const move = wordsOfFacts(facts)
     const advice = imperative(move)
+    // The check the move gives is one more step: "capture o Cavalo em e5 com seu Peão e dê xeque".
+    const adviceWithCheck = facts.check ? imperative(move, 'dê xeque') : advice
     const terms: GlossaryTermId[] = []
     const threat = context.threat?.mateIn ? context.threat : undefined
     const created = threatsToTell(facts)[0]
@@ -686,12 +717,12 @@ export class TemplateExplainer implements Explainer {
 
     if (facts.checkmate) {
       terms.push('xeque-mate')
-      text = `Dica: ${advice}: é xeque-mate!`
+      text = `Dica: ${imperative(move, 'dê xeque-mate')}!`
       why = `Depois desse lance, o Rei ${them.of} fica em xeque e não tem como escapar.`
     } else if (facts.forcesMate) {
       terms.push('xeque-mate')
       const inMoves = facts.forcesMate.inMoves
-      text = `Dica: ${advice}: esse lance começa um xeque-mate em ${moveCount(inMoves)}.`
+      text = `Dica: ${advice} para começar um xeque-mate em ${moveCount(inMoves)}.`
       why = `O motor calculou que, a partir desse lance, o xeque-mate vem em ${moveCount(inMoves)}, seja qual for a defesa ${them.of}.`
     } else if (threat?.mateIn) {
       terms.push('xeque-mate')
@@ -701,31 +732,33 @@ export class TemplateExplainer implements Explainer {
       why = `Se você pudesse jogar de novo depois desse lance, ${would(words, plainVictim)} ${mateEnding(threat.mateIn)}.`
     } else if (facts.fork) {
       terms.push('garfo')
-      const { attacker, targets } = facts.fork
-      text = `Dica: ${advice}: é um garfo, ${pronoun(attacker.piece)} ataca ${piecesPhrase(targets.map((t) => t.piece))} ao mesmo tempo.`
+      const targets = facts.fork.targets.map((t) => t.piece)
+      text = `Dica: ${advice} para fazer um garfo, atacando ${piecesPhrase(targets)} ao mesmo tempo.`
       why = forkReasons(facts.fork, false, them)
     } else if (facts.capture && facts.expectedMaterialLoss === 0) {
-      text = `Dica: ${advice}${facts.check ? ' e dê xeque' : ''}, sem perder nada em troca.`
+      text = `Dica: ${adviceWithCheck}, sem perder nada em troca.`
       why = `${The(facts.capture.piece)} vale ${points(PIECE_VALUE[facts.capture.piece])}, e o motor não vê como ${them.who} ${v(them, 'recupere', 'recuperem')} esse material logo em seguida.`
     } else if (facts.capture) {
-      text = `Dica: ${advice}${facts.check ? ' e dê xeque' : ''}.`
+      text = `Dica: ${adviceWithCheck}.`
       why = [
         `${The(facts.capture.piece)} vale ${points(PIECE_VALUE[facts.capture.piece])}.`,
         tradeReason(facts, them) || comebackReason(facts, them),
       ]
         .filter(Boolean)
         .join(' ')
+    } else if (facts.promotion) {
+      // Before the rescue: a Pawn that escapes by promoting was a Pawn in danger, and the rescue
+      // would name the new piece ("tire sua Dama do perigo").
+      terms.push('promocao')
+      text = `Dica: ${adviceWithCheck}.`
+      why = `${capitalize(a(facts.promotion))} vale ${points(PIECE_VALUE[facts.promotion])}, e o Peão vale só 1.`
     } else if (facts.rescued) {
       const piece = facts.rescued.piece
-      text = `Dica: tire ${your(piece)} do perigo: leve-${it(piece)} para ${facts.to}.`
+      text = `Dica: tire ${your(piece)} do perigo e leve-${it(piece)} para ${facts.to}.`
       why = `Em ${facts.from}, ${your(piece)} podia ser ${captured(piece)}; em ${facts.to}, ${pronoun(piece)} fica em segurança.`
-    } else if (facts.promotion) {
-      terms.push('promocao')
-      text = `Dica: ${advice}.`
-      why = `${capitalize(a(facts.promotion))} vale ${points(PIECE_VALUE[facts.promotion])}, e o Peão vale só 1.`
     } else if (facts.check) {
       terms.push('xeque')
-      text = `Dica: ${advice} e dê xeque: ${them.who} ${v(them, 'terá', 'terão')} que proteger o Rei.`
+      text = `Dica: ${adviceWithCheck}, obrigando ${them.who} a proteger o Rei.`
       why = replyReason(facts, them)
     } else if (created) {
       text = `Dica: ${advice} para ameaçar capturar ${the(created.target.piece)} em ${created.target.square}.`
@@ -733,11 +766,16 @@ export class TemplateExplainer implements Explainer {
     } else if (facts.castle) {
       terms.push('roque')
       const squares = CASTLE_SQUARES[facts.mover][facts.castle]
-      text = 'Dica: faça o roque: seu Rei fica mais seguro e a Torre entra no jogo.'
+      // In a lost position the best move can be a castling that still allows a mate: then the
+      // King is not safer. A gambit castling (4.O-O in the Two Knights leaves e4 hanging) is.
+      text = facts.allowsMate
+        ? 'Dica: faça o roque, o lance que o motor considera mais forte aqui.'
+        : 'Dica: faça o roque para deixar seu Rei mais seguro e colocar a Torre no jogo.'
       why = `No roque, o Rei vai para ${squares.king} e a Torre, para ${squares.rook}.`
     } else if (facts.development) {
       terms.push('desenvolvimento')
-      text = `Dica: ${advice}: desenvolver ${the(facts.piece)} coloca mais uma peça no jogo.`
+      // A whole word for the glossary tooltip: in "desenvolvê-lo" it would mark only "desenvolvê".
+      text = `Dica: ${advice}, um lance de desenvolvimento que coloca mais uma peça no jogo.`
       why =
         facts.centerSquares.length > 0
           ? `Em ${facts.to}, ${the(facts.piece)} também ajuda a controlar o centro (${list(facts.centerSquares)}).`
@@ -747,7 +785,7 @@ export class TemplateExplainer implements Explainer {
       text = `Dica: ${advice} para ajudar a controlar o centro (${list(facts.centerSquares)}).`
       why = replyReason(facts, them)
     } else {
-      text = `Dica: ${advice}: é o lance que o motor considera mais forte aqui.`
+      text = `Dica: ${advice}, o lance que o motor considera mais forte aqui.`
       why = replyReason(facts, them)
     }
     if (facts.promotion) terms.push('promocao')

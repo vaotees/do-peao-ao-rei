@@ -1,5 +1,5 @@
 .promotion {
-  --promotion-lift-shadow: 0 10px 28px -12px var(--glow-hint);
+  --promotion-lift-shadow: var(--shadow-lift-sm) var(--glow-hint);
 
   width: min(100%, 30rem);
 }

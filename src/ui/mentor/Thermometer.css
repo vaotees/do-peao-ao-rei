@@ -27,7 +27,7 @@
   border-radius: var(--radius-pill);
   background: linear-gradient(90deg, var(--thermo-black-shade), var(--thermo-black));
   box-shadow:
-    0 0 0 1px var(--thermo-edge),
+    var(--shadow-ring) var(--thermo-edge),
     var(--shadow-sm);
 }
 
@@ -56,7 +56,7 @@
   top: -1px;
   height: 2px;
   background: var(--color-accent);
-  box-shadow: 0 0 6px var(--glow-hint);
+  box-shadow: var(--shadow-glow-xs) var(--glow-hint);
 }
 
 .thermometer[data-orientation='b'] .thermometer-white::after {

@@ -2,29 +2,35 @@
  * "Nova partida" (#/nova-partida): the game setup, in two steps with big cards.
  *   1. "Contra quem?" (OpponentSetup): Computador, preselected, or "Amigo no mesmo aparelho".
  *      Between friends, the shared "Cortina entre os turnos" switch shows here too: both players
- *      look at this step together.
+ *      look at this step together. Switched off, a line under it says that without the curtain
+ *      both see the help of whoever is on turn.
  *   2. "Seu mentor (só você vê)":
  *      - against the computer: the player's own mentor (seat 'solo'), from what was saved last;
  *      - between friends: each one's private step (PrivateMentorSetup without its curtain step),
- *        White, a neutral handover, then Black. Each starts from the full mentor, never from a
+ *        each after a neutral handover: "Passe o aparelho para as Brancas", White, "Passe o
+ *        aparelho para as Pretas", then Black. Each starts from the full mentor, never from a
  *        saved choice (the seats are colors, not people).
  * "Começar a partida" saves the choices on this device only and asks the app for a NEW game
  * (it replaces a game in progress, even with the same configuration); between friends the game
  * then skips its own private setup. With a game in progress, the last step says so next to it,
- * with the in-game dialog's sentence: "A partida atual vai terminar."
- * "Voltar": step 2 to step 1 (between friends this throws both private choices away, so there is
- * no way back into White's choice), step 1 to the home screen.
+ * with the in-game dialog's sentence (ENDS_GAME_NOTE): "A partida atual vai terminar."
+ * "Voltar": step 2 to step 1 (between friends, from either handover or Black's step: this throws
+ * both private choices away, so there is no way back into White's choice; White's step goes back
+ * to White's handover and throws White's choice away, since whoever takes the device there may
+ * be the other player), step 1 to the home screen.
  *
- * The step panels share the private setup's card styles (PrivateMentorSetup.css), so the four
- * possible step-2 cards and step 1 look alike.
+ * The step panels share the private setup's card styles (PrivateMentorSetup.css), so every
+ * step-2 card and step 1 look alike.
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { DEFAULT_COMPUTER_GAME, FRIEND_GAME, type ComputerGameConfig, type GameConfig } from '../../game/config'
 import type { MentorSettings } from '../../mentor/settings'
 import { getSeatSettings, setSeatSettings } from '../../mentor/settingsStore'
+import { ENDS_GAME_NOTE } from '../game/gameText'
 import { CurtainSwitch, PrivateMentorSetup, type PrivateMentorSetupResult, type PrivateSetupStep } from '../mentor/PrivateMentorSetup'
 import { MentorIcon } from '../mentor/MentorIcon'
 import { MentorSettingsPanel } from '../mentor/MentorSettingsPanel'
+import { NO_CURTAIN_NOTE } from '../mentor/mentorText'
 import { readCurtainChoice, savePrivateSetup } from '../screens/useHotSeat'
 import { OpponentSetup } from './OpponentSetup'
 import './SetupScreen.css'
@@ -56,17 +62,15 @@ type Step = 1 | 2
 
 export const SETUP_TITLE = 'Nova partida'
 
-/** The private steps of two friends read as parts of step 2. */
+/** The private steps of two friends read as parts of step 2 (both handovers alike). */
 const PRIVATE_STEP_LABEL: Record<PrivateSetupStep, string> = {
   shared: 'Passo 1 de 2',
+  'handover-w': 'Passo 2 de 2',
   w: 'Passo 2 de 2 · Brancas',
-  handover: 'Passo 2 de 2',
+  'handover-b': 'Passo 2 de 2',
   b: 'Passo 2 de 2 · Pretas',
 }
 const privateStepLabel = (step: PrivateSetupStep) => PRIVATE_STEP_LABEL[step]
-
-/** The in-game "Nova partida" dialog's sentence (NewGameDialog), next to "Começar a partida". */
-export const ENDS_GAME_NOTE = 'A partida atual vai terminar.'
 
 export function SetupScreen({
   initialComputer = DEFAULT_COMPUTER_GAME,
@@ -126,6 +130,8 @@ export function SetupScreen({
             </p>
             <OpponentSetup value={config} onChange={setConfig} className="setup-screen-opponent" />
             {friends && <CurtainSwitch checked={curtain} onChange={setCurtain} />}
+            {/* Under the switch, so turning it off never moves it: the help is no secret then. */}
+            {friends && !curtain && <p className="private-setup-lead">{NO_CURTAIN_NOTE}</p>}
             <div className="private-setup-actions">
               <button type="button" className="btn" onClick={onBack}>
                 Voltar

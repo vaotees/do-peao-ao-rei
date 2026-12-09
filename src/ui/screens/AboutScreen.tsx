@@ -1,12 +1,17 @@
 /**
- * "Sobre": what Xadrezverso is (a Urbiverso project), "o motor calcula, o mentor explica", the
- * privacy promise and the credits and licenses of what it uses (with the license texts that ship
- * with the app), and the GPLv3 notice of Stockfish with links to its license and source code.
+ * "Sobre": what Xadrezverso is (a Urbiverso project), "o motor calcula, o mentor explica", what
+ * stays private (each player's own help, which between friends only the curtain keeps from the
+ * other; nothing leaves the device) and the credits and licenses of what it uses (with the
+ * license texts that ship with the app), and the GPLv3 notice of Stockfish. The credits and the
+ * notice name the Stockfish build that ships with the app (STOCKFISH_JS_VERSION, from Stockfish
+ * STOCKFISH_VERSION), and their source links open the code of those very releases; the notice
+ * also links the license and the VERSION.txt that ship next to the engine.
  *
  * It states no license for Xadrezverso's own code: that is the Urbiverso's decision.
  */
 import { useId, type ReactNode } from 'react'
 import { Icon } from '../components/Icon'
+import { NO_CURTAIN_NOTE } from '../mentor/mentorText'
 import './AboutScreen.css'
 
 export interface AboutScreenProps {
@@ -14,11 +19,24 @@ export interface AboutScreenProps {
   onBack: () => void
 }
 
+/*
+ * The Stockfish that ships with the app: the "lite" single-threaded engine of the npm package
+ * `stockfish` (stockfish.js), which scripts/copy-stockfish.mjs copies to public/stockfish/. A test
+ * compares both versions with node_modules/stockfish/package.json, so they cannot go stale: when
+ * the package changes, update them here and in the README's licenses table, and check on GitHub
+ * that the source links below still point at real tags (today v19.0.1 and sf_19).
+ */
+/** The stockfish.js release: the package's `version`. */
+export const STOCKFISH_JS_VERSION = '19.0.1'
+/** The Stockfish release that stockfish.js compiles: the package's `buildVersion`. */
+export const STOCKFISH_VERSION = '19'
+
 const ABOUT_LINKS = {
   urbiverso: 'https://urbiverso.com.br',
   stockfish: 'https://stockfishchess.org',
-  stockfishSource: 'https://github.com/official-stockfish/Stockfish',
-  stockfishJsSource: 'https://github.com/nmrugg/stockfish.js',
+  // The source code of the very releases that ship with the app, at their tags on GitHub.
+  stockfishSource: `https://github.com/official-stockfish/Stockfish/tree/sf_${STOCKFISH_VERSION}`,
+  stockfishJsSource: `https://github.com/nmrugg/stockfish.js/tree/v${STOCKFISH_JS_VERSION}`,
   gpl3: 'https://www.gnu.org/licenses/gpl-3.0.html',
   chessJs: 'https://github.com/jhlywa/chess.js',
   react: 'https://github.com/facebook/react',
@@ -29,6 +47,12 @@ const ABOUT_LINKS = {
 
 /** The GPLv3 text that ships with the app, next to the Stockfish files (scripts/copy-stockfish.mjs). */
 const BUNDLED_GPL_URL = `${import.meta.env.BASE_URL}stockfish/COPYING.txt`
+
+/**
+ * The exact Stockfish build that ships with the app (the stockfish.js version and the engine's
+ * file name), written next to the engine by scripts/copy-stockfish.mjs from the installed package.
+ */
+const BUNDLED_VERSION_URL = `${import.meta.env.BASE_URL}stockfish/VERSION.txt`
 
 /**
  * The copyright notices and full license texts of what the build bundles (chess.js, React and
@@ -77,9 +101,14 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
         </section>
 
         <section className="about-section about-privacy">
-          <h2 className="about-heading">Sua ajuda é só sua</h2>
+          <h2 className="about-heading">Cada um com a sua ajuda</h2>
           <ul className="about-promises">
-            <li>Cada jogador escolhe a própria ajuda, e o adversário nunca fica sabendo.</li>
+            {/* Between friends the help is private only with the curtain: the same words as the
+                game's own screens (NO_CURTAIN_NOTE). */}
+            <li>
+              Cada jogador escolhe a própria ajuda. Entre amigos, com a cortina entre os turnos, cada um vê só a sua.{' '}
+              {NO_CURTAIN_NOTE}
+            </li>
             <li>
               Tudo é calculado no seu aparelho: suas partidas e suas ajudas não são enviadas para lugar nenhum.
             </li>
@@ -96,19 +125,19 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               license="GPLv3"
               links={[
                 { href: ABOUT_LINKS.stockfish, label: 'Site oficial' },
-                { href: ABOUT_LINKS.stockfishSource, label: 'Código-fonte do Stockfish' },
+                { href: ABOUT_LINKS.stockfishSource, label: `Código-fonte do Stockfish ${STOCKFISH_VERSION}` },
               ]}
             >
               O motor de xadrez que calcula os lances do computador e as análises do mentor. Feito pelos desenvolvedores
-              do Stockfish.
+              do Stockfish. O Xadrezverso usa o Stockfish {STOCKFISH_VERSION}.
             </Credit>
             <Credit
               name="stockfish.js"
               license="GPLv3"
-              links={[{ href: ABOUT_LINKS.stockfishJsSource, label: 'Código-fonte do stockfish.js' }]}
+              links={[{ href: ABOUT_LINKS.stockfishJsSource, label: `Código-fonte do stockfish.js ${STOCKFISH_JS_VERSION}` }]}
             >
               A versão do Stockfish que roda dentro do navegador, de Nathan Rugg e colaboradores. O Xadrezverso usa a
-              versão “lite”, sem modificações.
+              versão “lite” do stockfish.js {STOCKFISH_JS_VERSION}, sem modificações.
             </Credit>
             <Credit name="chess.js" license="BSD-2-Clause" links={[{ href: ABOUT_LINKS.chessJs, label: 'chess.js' }]}>
               As regras do xadrez: lances permitidos, xeque, xeque-mate, roque, en passant, promoção e empates. De Jeff
@@ -146,9 +175,10 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               O Stockfish e o stockfish.js são software livre: você pode redistribuí-los e modificá-los nos termos da
               Licença Pública Geral GNU, versão 3 (GNU GPLv3), publicada pela Free Software Foundation.
             </p>
+            <p>Eles são distribuídos na esperança de serem úteis, mas sem nenhuma garantia.</p>
             <p>
-              Eles são distribuídos na esperança de serem úteis, mas sem nenhuma garantia. O código-fonte completo está
-              disponível nos links abaixo.
+              O stockfish.js {STOCKFISH_JS_VERSION}, baseado no Stockfish {STOCKFISH_VERSION}, vem junto com o app, sem
+              modificações. O código-fonte completo dessas versões está nos links abaixo.
             </p>
             <ul className="about-notice-links">
               <li>
@@ -158,10 +188,15 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
                 <ExternalLink href={BUNDLED_GPL_URL}>Cópia da licença que acompanha o app</ExternalLink>
               </li>
               <li>
-                <ExternalLink href={ABOUT_LINKS.stockfishSource}>Código-fonte do Stockfish</ExternalLink>
+                <ExternalLink href={BUNDLED_VERSION_URL}>Versão exata que acompanha o app</ExternalLink>
               </li>
               <li>
-                <ExternalLink href={ABOUT_LINKS.stockfishJsSource}>Código-fonte do stockfish.js</ExternalLink>
+                <ExternalLink href={ABOUT_LINKS.stockfishSource}>Código-fonte do Stockfish {STOCKFISH_VERSION}</ExternalLink>
+              </li>
+              <li>
+                <ExternalLink href={ABOUT_LINKS.stockfishJsSource}>
+                  Código-fonte do stockfish.js {STOCKFISH_JS_VERSION}
+                </ExternalLink>
               </li>
             </ul>
           </aside>

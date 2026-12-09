@@ -13,6 +13,8 @@
  *   the player who moved is gone at once, and the board takes no input meanwhile.
  * - The viewer is the side to move, but only when the setup is done, the game is not over, and
  *   the curtain is off or was lifted by that side. Otherwise nobody sees any help.
+ * - Curtain off (both players chose it): the viewer's help shows on the screen in front of both,
+ *   so it is not private (`helpIsPrivate` false) and the mentor's texts promise no privacy.
  * - The setup screen (SetupScreen) can run the private setup before the game exists: the first
  *   game then starts with it done (`initialSetup`), the curtain first if it is on.
  * - Leaving the game screen (`away`, another screen shows) forgets who lifted the curtain:
@@ -89,6 +91,11 @@ export interface HotSeat {
   locked: boolean
   /** Side whose private help may show now, or null for nobody. */
   viewerColor: Color | null
+  /**
+   * The viewer's help shows to the viewer alone: always, except between friends who turned the
+   * curtain off, where it shows on the screen in front of both.
+   */
+  helpIsPrivate: boolean
   /** Both players chose: each seat's settings are saved on its own, then the game starts. */
   completeSetup: (result: PrivateMentorSetupResult) => void
   /** The side to move lifted the curtain. */
@@ -133,6 +140,7 @@ export function useHotSeat({ active, gameId, turn, over, away = false, initialSe
     curtainOpen: wantsCover && coverReady,
     locked: active && (!setupDone || wantsCover),
     viewerColor: setupDone && !over && (!curtainOn || lifted) ? turn : null,
+    helpIsPrivate: !active || curtainOn,
     completeSetup: (result) => {
       const { curtain } = result
       savePrivateSetup(result)

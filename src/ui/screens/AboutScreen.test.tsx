@@ -1,10 +1,21 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import stockfishPackage from 'stockfish/package.json'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import readme from '../../../README.md?raw'
+import copyStockfishScript from '../../../scripts/copy-stockfish.mjs?raw'
 import viteConfig from '../../../vite.config.ts?raw'
-import { AboutScreen } from './AboutScreen'
+import { NO_CURTAIN_NOTE } from '../mentor/mentorText'
+import { AboutScreen, STOCKFISH_JS_VERSION, STOCKFISH_VERSION } from './AboutScreen'
 
 /** The GPLv3 text copied next to the Stockfish files by scripts/copy-stockfish.mjs. */
 const BUNDLED_GPL = `${import.meta.env.BASE_URL}stockfish/COPYING.txt`
+
+/** The exact Stockfish build, written next to the Stockfish files by scripts/copy-stockfish.mjs. */
+const BUNDLED_VERSION = `${import.meta.env.BASE_URL}stockfish/VERSION.txt`
+
+/** The source code of the releases that ship with the app, at their tags (checked on GitHub). */
+const STOCKFISH_SOURCE = 'https://github.com/official-stockfish/Stockfish/tree/sf_19'
+const STOCKFISH_JS_SOURCE = 'https://github.com/nmrugg/stockfish.js/tree/v19.0.1'
 
 /** The license texts of the bundled dependencies, written by the build (build.license). */
 const THIRD_PARTY_LICENSES = `${import.meta.env.BASE_URL}licencas-de-terceiros.txt`
@@ -22,17 +33,30 @@ const hrefs = (container: HTMLElement) => within(container).getAllByRole('link')
 const credit = (name: string) => screen.getByRole('heading', { level: 3, name }).closest('li')!
 
 describe('AboutScreen', () => {
-  it('says what Xadrezverso is, its principle and its privacy promise', () => {
+  it('says what Xadrezverso is, its principle and what stays private', () => {
     renderAbout()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sobre o Xadrezverso')
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'O que é',
       'O motor calcula, o mentor explica',
-      'Sua ajuda é só sua',
+      'Cada um com a sua ajuda',
       'Créditos e licenças',
     ])
     expect(screen.getByRole('link', { name: /Urbiverso/ }).getAttribute('href')).toBe('https://urbiverso.com.br')
-    expect(screen.getByText('Cada jogador escolhe a própria ajuda, e o adversário nunca fica sabendo.')).toBeTruthy()
+    // Between friends the help is hidden from the other only with the curtain, in the game's own
+    // words: no promise that holds only with it.
+    expect(
+      screen.getByText(
+        'Cada jogador escolhe a própria ajuda. Entre amigos, com a cortina entre os turnos, cada um vê só a sua. ' +
+          NO_CURTAIN_NOTE,
+      ),
+    ).toBeTruthy()
+    expect(NO_CURTAIN_NOTE).toBe('Sem a cortina, os dois veem a ajuda de quem está na vez.')
+    expect(document.body.textContent).not.toMatch(/só sua|nunca fica sabendo/)
+    // The README says the same.
+    const readmeText = readme.replace(/\s+/g, ' ')
+    expect(readmeText).toContain(`Entre amigos, com a cortina entre os turnos, cada um vê só a sua. ${NO_CURTAIN_NOTE}`)
+    expect(readmeText).not.toContain('nunca fica sabendo')
     expect(
       screen.getByText('Tudo é calculado no seu aparelho: suas partidas e suas ajudas não são enviadas para lugar nenhum.'),
     ).toBeTruthy()
@@ -48,8 +72,9 @@ describe('AboutScreen', () => {
     expect(hrefs(notice())).toEqual([
       'https://www.gnu.org/licenses/gpl-3.0.html',
       BUNDLED_GPL,
-      'https://github.com/official-stockfish/Stockfish',
-      'https://github.com/nmrugg/stockfish.js',
+      BUNDLED_VERSION,
+      STOCKFISH_SOURCE,
+      STOCKFISH_JS_SOURCE,
     ])
     expect(within(notice()).getByRole('link', { name: /Texto da licença GPLv3/ })).toBeTruthy()
     expect(within(notice()).getByRole('link', { name: /Código-fonte do Stockfish/ })).toBeTruthy()
@@ -61,6 +86,42 @@ describe('AboutScreen', () => {
     expect(copy.getAttribute('href')).toBe(BUNDLED_GPL)
     expect(BUNDLED_GPL.startsWith(import.meta.env.BASE_URL)).toBe(true)
     expect(BUNDLED_GPL.endsWith('/stockfish/COPYING.txt')).toBe(true)
+  })
+
+  it('names the Stockfish build that ships with the app: the one installed, never a stale version', () => {
+    // scripts/copy-stockfish.mjs copies the engine of this very package. After an update this fails
+    // until the versions, the tags in the source links and the README's licenses table follow.
+    expect(STOCKFISH_JS_VERSION).toBe(stockfishPackage.version)
+    expect(STOCKFISH_VERSION).toBe(stockfishPackage.buildVersion)
+    expect([STOCKFISH_JS_VERSION, STOCKFISH_VERSION]).toEqual(['19.0.1', '19'])
+
+    renderAbout()
+    expect(credit('Stockfish').textContent).toContain('O Xadrezverso usa o Stockfish 19.')
+    expect(credit('stockfish.js').textContent).toContain(
+      'O Xadrezverso usa a versão “lite” do stockfish.js 19.0.1, sem modificações.',
+    )
+    expect(notice().textContent).toContain(
+      'O stockfish.js 19.0.1, baseado no Stockfish 19, vem junto com o app, sem modificações. O código-fonte completo dessas versões está nos links abaixo.',
+    )
+    // The source links, in the credits and in the notice, open the code of those very releases.
+    const link = (container: HTMLElement, name: RegExp) => within(container).getByRole('link', { name })
+    for (const container of [credit('Stockfish'), notice()]) {
+      expect(link(container, /^Código-fonte do Stockfish 19(?![\d.])/).getAttribute('href')).toBe(STOCKFISH_SOURCE)
+    }
+    for (const container of [credit('stockfish.js'), notice()]) {
+      expect(link(container, /^Código-fonte do stockfish\.js 19\.0\.1(?![\d.])/).getAttribute('href')).toBe(
+        STOCKFISH_JS_SOURCE,
+      )
+    }
+    // The file the copy script writes next to the engine names the exact build, under the app base.
+    expect(link(notice(), /^Versão exata que acompanha o app/).getAttribute('href')).toBe(BUNDLED_VERSION)
+    expect(BUNDLED_VERSION.startsWith(import.meta.env.BASE_URL)).toBe(true)
+    expect(copyStockfishScript).toContain("writeFileSync(join(outDir, 'VERSION.txt')")
+    // The README's licenses table names the same versions and links.
+    expect(readme).toContain(`[Stockfish](https://stockfishchess.org) ${STOCKFISH_VERSION} (motor de xadrez)`)
+    expect(readme).toContain(`[stockfish.js](https://github.com/nmrugg/stockfish.js) ${STOCKFISH_JS_VERSION} (pacote npm`)
+    expect(readme).toContain(`<${STOCKFISH_SOURCE}>`)
+    expect(readme).toContain(`<${STOCKFISH_JS_SOURCE}>`)
   })
 
   it('links the license texts of chess.js, React and the fonts, which the build ships with the app', () => {
@@ -81,7 +142,7 @@ describe('AboutScreen', () => {
     renderAbout()
     const expected: [string, string, string][] = [
       ['Stockfish', 'GPLv3', 'https://stockfishchess.org'],
-      ['stockfish.js', 'GPLv3', 'https://github.com/nmrugg/stockfish.js'],
+      ['stockfish.js', 'GPLv3', STOCKFISH_JS_SOURCE],
       ['chess.js', 'BSD-2-Clause', 'https://github.com/jhlywa/chess.js'],
       ['React', 'MIT', 'https://github.com/facebook/react'],
       ['Fontes Archivo e Geist Mono', 'SIL Open Font License 1.1', 'https://github.com/Omnibus-Type/Archivo'],
@@ -91,7 +152,7 @@ describe('AboutScreen', () => {
       expect(item.querySelector('.about-credit-license')?.textContent, name).toBe(`Licença: ${license}`)
       expect(hrefs(item), name).toContain(href)
     }
-    expect(hrefs(credit('Stockfish'))).toContain('https://github.com/official-stockfish/Stockfish')
+    expect(hrefs(credit('Stockfish'))).toEqual(['https://stockfishchess.org', STOCKFISH_SOURCE])
     expect(hrefs(credit('Fontes Archivo e Geist Mono'))).toEqual([
       'https://github.com/Omnibus-Type/Archivo',
       'https://github.com/vercel/geist-font',

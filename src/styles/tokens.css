@@ -78,6 +78,9 @@
   --glass-bg-strong: rgba(14, 14, 42, 0.9);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-highlight: rgba(255, 255, 255, 0.06);
+  /* The glass's lit top edge, put before its elevation: `var(--shadow-glass-edge), var(--shadow-md)`.
+     It follows the theme: like every token, it resolves on <html>, which carries data-theme. */
+  --shadow-glass-edge: inset 0 1px 0 var(--glass-highlight);
   --glass-blur: 18px;
   --scrim: rgba(3, 3, 10, 0.66);
 
@@ -97,6 +100,13 @@
   --color-move-dot-on-dark: rgba(238, 240, 255, 0.72);
   --color-check: rgba(247, 93, 89, 0.9);
   --shadow-board: 0 32px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  /* The frame's corners grow with the board (cqi: a share of its width), from md to lg. */
+  --radius-board: clamp(var(--radius-md), 3.1cqi, var(--radius-lg));
+  /* Coordinates wear a halo of their own square's color, so they read over a tinted square. */
+  --shadow-coord-on-light:
+    0 0 1px var(--color-square-light), 0 0 2px var(--color-square-light), 0 0 4px var(--color-square-light);
+  --shadow-coord-on-dark:
+    0 0 1px var(--color-square-dark), 0 0 2px var(--color-square-dark), 0 0 4px var(--color-square-dark);
 
   /* ---- Pieces ---- */
   --piece-white-fill: #f7f0e1;
@@ -111,6 +121,57 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  /* ---- Lights: the shape of a colored light (offsets, blur, spread) without its color. Each
+     component paints it in its own color, often a local one (the mentor's tone, an emblem's
+     glow), so a light never goes alone: `var(--shadow-glow-xs) var(--glow-hint)`. `inset`
+     before it draws it inside. ---- */
+  /* A hairline around a shape; the bold one outlines a tiny icon. */
+  --shadow-ring: 0 0 0 1px;
+  --shadow-ring-bold: 0 0 0 1.5px;
+  /* Around small marks: a chip's light, the thermometer's line, a caret (xs); the mentor's busy
+     dot (sm); whose turn it is and the check on the status line (md). */
+  --shadow-glow-xs: 0 0 6px;
+  --shadow-glow-sm: 0 0 8px;
+  --shadow-glow-md: 0 0 10px;
+  /* The mentor's orb, at rest and breathing while it thinks (dim to bright). */
+  --shadow-glow-orb: 0 0 20px -3px;
+  --shadow-glow-orb-dim: 0 0 8px -4px;
+  --shadow-glow-orb-bright: 0 0 24px 0;
+  /* A tone around a card: a hint over the board (sm), the mentor's bubble on phones (md) and its
+     card on wide screens (lg). */
+  --shadow-glow-card-sm: 0 0 18px -6px;
+  --shadow-glow-card-md: 0 0 30px -12px;
+  --shadow-glow-card-lg: 0 0 44px -20px;
+  /* Round emblems: a lost game (xs), the device's handover (sm), a warning (md, with one flare as
+     it opens), the end of a game and the private summary (lg), the curtain (xl). */
+  --shadow-glow-emblem-xs: 0 0 40px -14px;
+  --shadow-glow-emblem-sm: 0 0 48px -12px;
+  --shadow-glow-emblem-md: 0 0 48px -10px;
+  --shadow-glow-emblem-lg: 0 0 56px -10px;
+  --shadow-glow-emblem-xl: 0 0 64px -12px;
+  --shadow-glow-emblem-flare: 0 0 64px 4px;
+  /* Light under a chosen card, as if it rose: a setup option (xs), a promotion choice (sm), a
+     mentor preset (md), the player chip whose turn it is (lg). */
+  --shadow-lift-xs: 0 10px 28px -14px;
+  --shadow-lift-sm: 0 10px 28px -12px;
+  --shadow-lift-md: 0 10px 30px -14px;
+  --shadow-lift-lg: 0 8px 30px -8px;
+  /* On the board they grow with it (cqi: a share of its width): the dark edge that keeps a radar
+     ring (ring) or a badge (ring-bold) readable on any square, the violet aura under the frame,
+     a dragged piece's shadow (lift, for drop-shadow) and glows from a hint arrow's core (2xs) to
+     the checkmate's waves (2xl). */
+  --shadow-board-ring: 0 0 0 max(1px, 0.2cqi);
+  --shadow-board-ring-bold: 0 0 0 max(1.5px, 0.3cqi);
+  --shadow-board-aura: 0 2.5cqi 9cqi -3cqi;
+  --shadow-board-lift: 0 1.4cqi 1cqi;
+  --shadow-board-glow-2xs: 0 0 0.5cqi;
+  --shadow-board-glow-xs: 0 0 1.2cqi;
+  --shadow-board-glow-sm: 0 0 1.5cqi;
+  --shadow-board-glow-md: 0 0 1.6cqi;
+  --shadow-board-glow-lg: 0 0 1.8cqi;
+  --shadow-board-glow-xl: 0 0 2cqi;
+  --shadow-board-glow-2xl: 0 0 3cqi;
 
   /* ---- Typography ---- */
   --font-display: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
@@ -145,6 +206,9 @@
   --space-8: 4rem;
 
   /* ---- Radius ---- */
+  /* Small marks drawn in px: a bar of the mentor's presets (2xs), a word in a sentence (xs). */
+  --radius-2xs: 2px;
+  --radius-xs: 3px;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;

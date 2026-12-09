@@ -89,8 +89,8 @@
     transparent 72%
   );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--glow-hint) 45%, transparent),
-    0 0 64px -12px var(--glow-hint);
+    var(--shadow-ring) color-mix(in srgb, var(--glow-hint) 45%, transparent),
+    var(--shadow-glow-emblem-xl) var(--glow-hint);
   animation: curtain-breathe calc(var(--dur-slow) * 6) var(--ease-in-out) infinite alternate;
 }
 

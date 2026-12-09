@@ -25,8 +25,8 @@
     transparent 72%
   );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
-    0 0 48px -10px var(--mentor-tone-glow);
+    var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+    var(--shadow-glow-emblem-md) var(--mentor-tone-glow);
   animation: mentor-warning-glow calc(var(--dur-slow) * 2) var(--ease-out) both;
 }
 
@@ -38,13 +38,13 @@
 @keyframes mentor-warning-glow {
   0% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
       0 0 0 0 var(--mentor-tone-glow);
   }
   40% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
-      0 0 64px 4px var(--mentor-tone-glow);
+      var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      var(--shadow-glow-emblem-flare) var(--mentor-tone-glow);
   }
 }
 

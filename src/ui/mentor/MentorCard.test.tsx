@@ -141,6 +141,23 @@ describe('MentorCard', () => {
     expect(screen.getByText('Só você vê')).toBeTruthy()
   })
 
+  it('says "Só você vê" only while the help is private', () => {
+    const sub = () => card().querySelector('.mentor-card-sub')
+    // Two friends without the curtain: both see the card, and it promises nothing.
+    const { rerender } = render(<MentorCard view={fakeMentorView({ thinking: true })} actions={actions()} helpIsPrivate={false} />)
+    expect(screen.queryByText('Só você vê')).toBeNull()
+    expect(sub()?.querySelector('.mentor-card-lock')).toBeNull()
+    // The status still shows, alone.
+    expect(visibleText(sub())).toBe('pensando…')
+    // With nothing to say, the line keeps its height (the title next to it stays put).
+    rerender(<MentorCard view={fakeMentorView({ thinking: false })} actions={actions()} helpIsPrivate={false} />)
+    expect(sub()?.textContent).toBe('\u00a0')
+    expect(sub()?.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+    // Private (the default): the label is back.
+    rerender(<MentorCard view={fakeMentorView({ thinking: true })} actions={actions()} />)
+    expect(visibleText(sub())).toBe('Só você vê·pensando…')
+  })
+
   it('dismisses the message and opens the settings', () => {
     const act1 = actions()
     const onOpenSettings = vi.fn()

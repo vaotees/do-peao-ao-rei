@@ -168,7 +168,7 @@
     repeating-conic-gradient(var(--color-square-dark) 0 25%, var(--color-square-light) 0 50%) 0 0 / 25% 25%
       content-box,
     var(--hero-frame) border-box;
-  box-shadow: inset 0 0 0 1px var(--hero-rim);
+  box-shadow: inset var(--shadow-ring) var(--hero-rim);
 }
 
 /* Where a piece touches the board: a soft shadow lying on the square. */

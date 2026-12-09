@@ -151,6 +151,13 @@ export function describeNewGame(firstToMove: Color, perspective?: Perspective | 
   return firstToMove === human ? `${intro} e começa.` : `${intro}. O ${opponentName} começa.`
 }
 
+/**
+ * Next to whatever starts a new game while one is being played: "Nova partida" (NewGameDialog),
+ * "Começar a partida" (SetupScreen) and "Jogar com um amigo" (the game screen's error dialog and
+ * slow-loading notice).
+ */
+export const ENDS_GAME_NOTE = 'A partida atual vai terminar.'
+
 /** Screen-reader sentence after "Desfazer"; `sideToMove` is the side to move afterwards. */
 export function describeUndo(pliesUndone: number, sideToMove: Color, perspective?: Perspective | null): string {
   if (!perspective) return `Lance desfeito. Vez das ${COLOR_NAME_PT[sideToMove]}.`

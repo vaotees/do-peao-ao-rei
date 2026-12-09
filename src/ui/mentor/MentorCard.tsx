@@ -9,6 +9,8 @@
  * Privacy: it renders the ACTIVE viewer's MentorView only, and nothing at all when every help
  * is off (view.enabled false). It keeps no state of its own beyond the current message, but
  * key it by the active seat anyway (key={seat.id}) so a hot-seat switch starts from scratch.
+ * It says "Só você vê" only while that is true (`helpIsPrivate`): between two friends who
+ * turned the curtain off, both see the card, and it says nothing about privacy.
  *
  * Keyboard focus never falls off the page: "Dispensar mensagem" moves it to the card's title
  * (the button goes away with the message), and so does any of the card's buttons that goes away
@@ -38,10 +40,23 @@ export interface MentorCardProps {
    * <body>, outside the hidden screen), and repeat nothing of it when the screen shows again.
    */
   quiet?: boolean
+  /**
+   * The help shows to the viewer alone (default): the card says "Só você vê". False between two
+   * friends who turned the curtain off: the help shows on the screen in front of both.
+   */
+  helpIsPrivate?: boolean
   className?: string
 }
 
-export function MentorCard({ view, actions, onOpenSettings, headingLevel = 2, quiet = false, className }: MentorCardProps) {
+export function MentorCard({
+  view,
+  actions,
+  onOpenSettings,
+  headingLevel = 2,
+  quiet = false,
+  helpIsPrivate = true,
+  className,
+}: MentorCardProps) {
   const titleId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const announcement = useMentorAnnouncement(view.enabled ? view.message : null, quiet)
@@ -72,14 +87,17 @@ export function MentorCard({ view, actions, onOpenSettings, headingLevel = 2, qu
             Seu mentor
           </Heading>
           <p className="mentor-card-sub">
-            <MentorIcon name="lock" size={12} className="mentor-card-lock" />
-            <span>Só você vê</span>
-            {status && (
+            {helpIsPrivate && (
               <>
-                <span aria-hidden="true">·</span>
-                <span className="mentor-card-status">{status}</span>
+                <MentorIcon name="lock" size={12} className="mentor-card-lock" />
+                <span>Só você vê</span>
               </>
             )}
+            {helpIsPrivate && status && <span aria-hidden="true">·</span>}
+            {status && <span className="mentor-card-status">{status}</span>}
+            {/* Never an empty line: it keeps its height while "pensando…" comes and goes, so the
+                title next to it stays put. */}
+            {!helpIsPrivate && !status && <span aria-hidden="true">{'\u00a0'}</span>}
           </p>
         </div>
         {onOpenSettings && (

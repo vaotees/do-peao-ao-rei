@@ -2,7 +2,9 @@
  * "Como as peças andam": six cards (Rei, Dama, Torre, Bispo, Cavalo, Peão). Each one shows the
  * movement animated on a mini-board, the value in points and a "dica de ouro". Under
  * prefers-reduced-motion the mini-boards are still diagrams with the reachable squares marked.
- * Glossary terms in the texts ("roque", "xeque-mate", "centro") are the mentor's toggletips.
+ * Glossary terms in the texts ("roque", "xeque-mate", "centro", "en passant") are the mentor's
+ * toggletips, so they explain themselves to players who play without the mentor too.
+ * The footer invites to play; it names the mentor as an option, never as a given.
  */
 import { useId } from 'react'
 import { Icon } from '../components/Icon'
@@ -59,7 +61,7 @@ export function PiecesGuideScreen({ onBack, onStart }: PiecesGuideScreenProps) {
         </ul>
 
         <footer className="guide-footer">
-          <p className="guide-footer-text">Pronto para tentar? O mentor ajuda você a cada lance.</p>
+          <p className="guide-footer-text">Pronto para tentar? Se quiser, o mentor ajuda você a cada lance.</p>
           <button type="button" className="btn btn-primary guide-start" onClick={onStart}>
             Começar a jogar
           </button>

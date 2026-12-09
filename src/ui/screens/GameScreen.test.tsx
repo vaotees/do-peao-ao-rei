@@ -65,13 +65,15 @@ function render(ui: ReactElement) {
 }
 
 /**
- * Goes through the private setup of a game between friends, when it shows. Each step starts from
- * the full mentor (never from anyone's last choice), so each player picks "Sem mentor".
+ * Goes through the private setup of a game between friends, when it shows (the shared step, then
+ * a handover before each player's own step). Each step starts from the full mentor (never from
+ * anyone's last choice), so each player picks "Sem mentor".
  */
 function finishPrivateSetup() {
   const layer = document.querySelector<HTMLElement>('.game-setup-layer')
   if (!layer) return
   const step = within(layer)
+  fireEvent.click(step.getByRole('button', { name: 'Continuar' }))
   fireEvent.click(step.getByRole('button', { name: 'Continuar' }))
   fireEvent.click(step.getByRole('radio', { name: 'Sem mentor' }))
   fireEvent.click(step.getByRole('button', { name: 'Pronto' }))
@@ -478,6 +480,25 @@ async function computerPlays(move: string) {
 
 const undoButton = () => screen.getByRole('button', { name: 'Desfazer' })
 
+/** The sentence under a dialog's title (what it is described by). */
+const dialogDescription = (dialog: HTMLElement) =>
+  document.getElementById(dialog.getAttribute('aria-describedby') ?? '')?.textContent ?? null
+
+/**
+ * The note that describes the "Jogar com um amigo" of the error dialog or of the slow notice (it
+ * sits with the button, in the attention tone), or null when there is none.
+ */
+function endsGameNote(container: HTMLElement): HTMLElement | null {
+  const friend = within(container).getByRole('button', { name: 'Jogar com um amigo' })
+  const id = friend.getAttribute('aria-describedby')
+  const note = id ? document.getElementById(id) : null
+  if (note) {
+    expect(note.parentElement).toBe(friend.parentElement)
+    expect(note.className).toBe('game-ends-note')
+  }
+  return note
+}
+
 describe('GameScreen against the computer', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -759,6 +780,8 @@ describe('GameScreen against the computer', () => {
     await wait(0)
     const alert = screen.getByRole('alertdialog', { name: 'Não consegui preparar o computador.' })
     expect(document.activeElement).toBe(within(alert).getByRole('button', { name: 'Tentar de novo' }))
+    // The human already moved: "Jogar com um amigo" would end this game, and says so.
+    expect(endsGameNote(alert)?.textContent).toBe('A partida atual vai terminar.')
     // It does not go away with Esc: the computer cannot play until the person chooses.
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('alertdialog')).toBeTruthy()
@@ -783,7 +806,10 @@ describe('GameScreen against the computer', () => {
     await wait(0)
     opponentEngine().latestPending()!.fail(new Error('boom'))
     await wait(0)
-    const alert = screen.getByRole('alertdialog', { name: 'Não consegui preparar o computador.' })
+    // The engine was ready: the computer stopped, it did not fail to load.
+    const alert = screen.getByRole('alertdialog', { name: 'O computador parou de responder.' })
+    // A move is on the board: next to the buttons, the game that would end is pointed out.
+    expect(endsGameNote(alert)?.textContent).toBe('A partida atual vai terminar.')
     fireEvent.click(within(alert).getByRole('button', { name: 'Jogar com um amigo' }))
     await wait(1000)
     expect(screen.queryByRole('alertdialog')).toBeNull()
@@ -796,6 +822,80 @@ describe('GameScreen against the computer', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Dois jogadores, um aparelho' }))
     finishPrivateSetup()
     expect(document.activeElement).toBe(boardEntry())
+  })
+
+  it('says plainly when the computer stops in the middle of the game, and "Tentar de novo" goes on from there', async () => {
+    render(<GameScreen config={CALMO_WHITE} />)
+    play(['e2', 'e4'])
+    await computerPlays('e7e5')
+    play(['g1', 'f3'])
+    await wait(0)
+    const broken = opponentEngine()
+    const position = broken.latestPending()!.fen
+    // The engine crashes while the computer thinks.
+    act(() => broken.setStatus('error'))
+    await wait(0)
+    const alert = screen.getByRole('alertdialog', { name: 'O computador parou de responder.' })
+    expect(dialogDescription(alert)).toBe('Tente de novo: a partida continua de onde parou.')
+    expect(alert.textContent).not.toContain('internet')
+    // Only "Jogar com um amigo" ends the game: "Tentar de novo" is described by nothing.
+    expect(endsGameNote(alert)?.textContent).toBe('A partida atual vai terminar.')
+    const retry = within(alert).getByRole('button', { name: 'Tentar de novo' })
+    expect(retry.hasAttribute('aria-describedby')).toBe(false)
+
+    fireEvent.click(retry)
+    await wait(0)
+    // "Tentando…" keeps the same words, then the dialog closes on the fresh engine.
+    expect(screen.getByRole('alertdialog', { name: 'O computador parou de responder.' })).toBe(alert)
+    expect(dialogDescription(alert)).toBe('Tente de novo: a partida continua de onde parou.')
+    await wait(RETRY_FEEDBACK_MS)
+    await wait(1000)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    const fresh = opponentEngine()
+    expect(fresh).not.toBe(broken)
+    // The very same position: the computer answers the human's last move.
+    expect(fresh.latestPending()?.fen).toBe(position)
+    await computerPlays('b8c6')
+    expect(pieceOn('f3')).toBe('wn')
+    expect(pieceOn('c6')).toBe('bn')
+    expect(pieceOn('e5')).toBe('bp')
+  })
+
+  it('after the computer stopped, a retry that fails again still says nothing about the internet', async () => {
+    render(<GameScreen config={CALMO_WHITE} />)
+    play(['e2', 'e4'])
+    await computerPlays('e7e5')
+    play(['d2', 'd4'])
+    // An answer that is not a legal move: the computer is broken, not missing.
+    await computerPlays('e2e4')
+    const alert = screen.getByRole('alertdialog', { name: 'O computador parou de responder.' })
+
+    // The fresh engine of "Tentar de novo" does not even load.
+    configureEngine = (engine) => {
+      engine.autoLoad = false
+    }
+    fireEvent.click(within(alert).getByRole('button', { name: 'Tentar de novo' }))
+    await wait(0)
+    act(() => opponentEngine().failLoading())
+    await wait(RETRY_FEEDBACK_MS)
+    expect(screen.getByRole('alertdialog', { name: 'O computador parou de responder.' })).toBe(alert)
+    expect(dialogDescription(alert)).toBe('Ainda não deu certo. Tente de novo ou jogue com um amigo neste aparelho.')
+    expect(announcement()).toBe('Ainda não deu certo. Tente de novo ou jogue com um amigo neste aparelho.')
+    expect(pieceOn('d4')).toBe('wp')
+  })
+
+  it('"Jogar com um amigo" warns about nothing when no move was played yet', async () => {
+    configureEngine = (engine) => {
+      engine.autoLoad = false
+    }
+    // The computer plays White and cannot get ready for its first move.
+    render(<GameScreen config={AFIADO_BLACK} />)
+    await wait(0)
+    act(() => opponentEngine().failLoading())
+    await wait(0)
+    const alert = screen.getByRole('alertdialog', { name: 'Não consegui preparar o computador.' })
+    expect(endsGameNote(alert)).toBeNull()
+    expect(alert.textContent).not.toContain('A partida atual vai terminar.')
   })
 
   it('starts a new game when the configuration from outside changes (the URL)', async () => {
@@ -955,6 +1055,9 @@ describe('GameScreen against the computer', () => {
     await wait(1)
     expect(notice()?.textContent).toContain('Você pode esperar ou jogar com um amigo.')
     expect(announcement()).toBe('Está demorando um pouco. Você pode esperar ou jogar com um amigo.')
+    // No move was played yet: "Jogar com um amigo" ends nothing, and says nothing of the kind.
+    expect(endsGameNote(notice()!)).toBeNull()
+    expect(notice()?.textContent).not.toContain('A partida atual vai terminar.')
     // The chip still shows the progress meanwhile.
     act(() => opponentEngine().reportProgress(0.6))
     expect(chipCaptions()[0]).toBe('Preparando o computador 60%')
@@ -993,7 +1096,10 @@ describe('GameScreen against the computer', () => {
     // The human is thinking about the first move: nothing to wait for.
     expect(screen.queryByRole('group', { name: 'Está demorando um pouco.' })).toBeNull()
     play(['e2', 'e4'])
-    expect(screen.getByRole('group', { name: 'Está demorando um pouco.' })).toBeTruthy()
+    const notice = screen.getByRole('group', { name: 'Está demorando um pouco.' })
+    // A move is on the board: "Jogar com um amigo" would end this game, and says so, as the error
+    // dialog does.
+    expect(endsGameNote(notice)?.textContent).toBe('A partida atual vai terminar.')
   })
 
   it('stops the computer when the screen goes away', async () => {

@@ -47,7 +47,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
   background: var(--glass-bg);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  box-shadow: var(--shadow-glass-edge);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -84,7 +84,7 @@
   border-radius: var(--radius-md);
   background: var(--glass-bg-strong);
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-md);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -173,17 +173,17 @@
 
 .chip-light--good {
   background: var(--color-success);
-  box-shadow: 0 0 6px var(--glow-success);
+  box-shadow: var(--shadow-glow-xs) var(--glow-success);
 }
 
 .chip-light--ok {
   background: var(--color-warning);
-  box-shadow: 0 0 6px var(--glow-warning);
+  box-shadow: var(--shadow-glow-xs) var(--glow-warning);
 }
 
 .chip-light--bad {
   background: var(--color-danger);
-  box-shadow: 0 0 6px var(--glow-danger);
+  box-shadow: var(--shadow-glow-xs) var(--glow-danger);
 }
 
 /* Radar: a danger ring with a pulse leaving it. */
@@ -201,7 +201,7 @@
 }
 
 .chip-radar-ring {
-  box-shadow: 0 0 6px var(--glow-danger);
+  box-shadow: var(--shadow-glow-xs) var(--glow-danger);
 }
 
 .chip-radar-pulse {
@@ -228,7 +228,7 @@
   height: 15px;
   border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) calc(var(--radius-sm) / 4);
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  box-shadow: inset var(--shadow-ring-bold) var(--color-accent);
 }
 
 .chip-dot {

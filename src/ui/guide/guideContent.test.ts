@@ -59,12 +59,20 @@ describe('guide content', () => {
     }
   })
 
+  it("names the Pawn's two special moves in its tip: promotion and en passant", () => {
+    // Without the mentor, this card is where a player learns why a Pawn can vanish.
+    expect(guideEntry('Peão').tip).toBe(
+      'Se um Peão chegar à última fileira, ele vira outra peça à sua escolha, quase sempre uma Dama. O Peão também tem uma captura especial: o en passant.',
+    )
+  })
+
   it('uses glossary terms that the screen turns into toggletips', () => {
     const termsIn = (text: string) =>
       splitGlossaryTerms(text, ALL_GLOSSARY_TERMS).segments.flatMap((segment) => (segment.kind === 'term' ? [segment.id] : []))
     expect(termsIn(guideEntry('Rei').tip)).toEqual(['roque'])
     expect(termsIn(guideEntry('Rei').value)).toEqual(['xeque-mate'])
     expect(termsIn(guideEntry('Cavalo').tip)).toEqual(['centro'])
+    expect(termsIn(guideEntry('Peão').tip)).toEqual(['en-passant'])
     for (const piece of PIECE_GUIDE) expect(termsIn(piece.movement), piece.name).toEqual([])
   })
 

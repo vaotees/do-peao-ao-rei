@@ -32,13 +32,18 @@ const MOVEMENT: Record<PieceSymbol, string> = {
   p: 'Anda uma casa para a frente; se ainda não saiu do lugar, pode andar duas. Captura uma casa na diagonal, para a frente.',
 }
 
+/**
+ * The special moves live in the tips, next to the advice: castling for the King; promotion and en
+ * passant for the Pawn. Their glossary terms ("roque", "en passant") become the mentor's
+ * toggletips on screen, so a player without the mentor still learns why a Pawn can vanish.
+ */
 const TIP: Record<PieceSymbol, string> = {
   k: 'Proteja o seu Rei antes de atacar. Fazer o roque cedo costuma deixá-lo seguro.',
   q: 'É a sua peça mais forte. Não a coloque em jogo cedo demais, ou ela vira alvo dos ataques.',
   r: 'Torres gostam de colunas livres, sem Peões no caminho.',
   b: 'Cada Bispo passa a partida inteira nas casas de uma só cor.',
   n: 'No centro, ele alcança até 8 casas; no canto, só 2. Traga o Cavalo para perto do centro.',
-  p: 'Se um Peão chegar à última fileira, ele vira outra peça à sua escolha, quase sempre uma Dama.',
+  p: 'Se um Peão chegar à última fileira, ele vira outra peça à sua escolha, quase sempre uma Dama. O Peão também tem uma captura especial: o en passant.',
 }
 
 /** Order of the cards. */

@@ -18,7 +18,7 @@
   border-radius: var(--mini-radius);
   background: var(--glass-bg-strong);
   box-shadow:
-    0 0 0 1px var(--color-board-frame),
+    var(--shadow-ring) var(--color-board-frame),
     var(--shadow-md);
 }
 

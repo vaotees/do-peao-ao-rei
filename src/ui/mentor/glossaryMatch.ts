@@ -1,6 +1,6 @@
 /**
  * Finds the glossary terms inside a mentor sentence, so GlossaryText can turn them into
- * tooltips. The explainer writes inflected forms ("ficou pendurado", "promoveram",
+ * tooltips. The explainer writes inflected forms ("ficou pendurado", "promoveram", "promova-o",
  * "desenvolve"), so each term has a small pattern of Portuguese word forms.
  * - Only the first occurrence of each term is linked.
  * - Longer terms claim their words first ("xeque-mate" before "xeque").
@@ -30,7 +30,8 @@ const FORMS: Record<GlossaryTermId, string> = {
   'en-passant': 'en passant',
   'peca-pendurada': '(?:peças? )?pendurad[oa]s?',
   afogamento: 'afogamentos?|afogad[oa]s?',
-  promocao: 'promoç(?:ão|ões)|promov\\p{L}*',
+  // A verb with its pronoun o, a, lo or la (or a plural) is one word: "promova-o", "promovê-lo".
+  promocao: 'promoç(?:ão|ões)|promov\\p{L}*(?:-l?[oa]s?)?',
   desenvolvimento: 'desenvolv\\p{L}*',
   centro: 'centros?',
 }

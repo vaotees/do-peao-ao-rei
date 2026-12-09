@@ -122,6 +122,22 @@ describe('PiecesGuideScreen', () => {
     expect(bubble()).toBeNull()
   })
 
+  it('tells about en passant on the Pawn card, with the same toggletip the mentor uses', () => {
+    renderGuide()
+    const tip = card('Peão').querySelector<HTMLElement>('.guide-card-tip-text')
+    // Players who never turn the mentor on meet the capture that makes a Pawn vanish here.
+    expect(visibleText(tip)).toBe(
+      'Se um Peão chegar à última fileira, ele vira outra peça à sua escolha, quase sempre uma Dama. O Peão também tem uma captura especial: o en passant.',
+    )
+    const enPassant = within(tip!).getByRole('button', { name: 'en passant' })
+    expect(description(enPassant)).toBe(`En passant: ${GLOSSARY['en-passant'].definition}`)
+    fireEvent.click(enPassant)
+    expect(enPassant.getAttribute('aria-expanded')).toBe('true')
+    expect(bubble()?.textContent).toBe(`En passant${GLOSSARY['en-passant'].definition}`)
+    fireEvent.keyDown(enPassant, { key: 'Escape' })
+    expect(bubble()).toBeNull()
+  })
+
   it('animates each mini-board, described in words for screen readers', () => {
     const { animate, created } = mockAnimate()
     renderGuide()
@@ -209,5 +225,13 @@ describe('PiecesGuideScreen', () => {
     expect(start.classList.contains('btn-primary')).toBe(true)
     fireEvent.click(start)
     expect(props.onStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('invites to play and names the mentor as an option, never as a given', () => {
+    renderGuide()
+    const footer = screen.getByRole('button', { name: 'Começar a jogar' }).closest('footer')!
+    expect(footer.querySelector('.guide-footer-text')?.textContent).toBe(
+      'Pronto para tentar? Se quiser, o mentor ajuda você a cada lance.',
+    )
   })
 })

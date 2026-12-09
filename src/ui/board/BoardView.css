@@ -29,13 +29,13 @@
 
   /* Geometry: container units are relative to the board's width. */
   --board-bezel: clamp(5px, 1.35cqi, 11px);
-  --board-radius: clamp(var(--radius-md), 3.1cqi, var(--radius-lg));
+  --board-radius: var(--radius-board);
   --board-stroke: max(2px, 0.42cqi);
 
   /* Frame. */
   --board-frame-bg: var(--glass-bg-strong);
-  --board-aura: 0 0 0 1px var(--color-board-frame),
-    0 2.5cqi 9cqi -3cqi color-mix(in srgb, var(--color-aurora-violet) 45%, transparent);
+  --board-aura: var(--shadow-ring) var(--color-board-frame),
+    var(--shadow-board-aura) color-mix(in srgb, var(--color-aurora-violet) 45%, transparent);
   --board-rim: linear-gradient(
     140deg,
     color-mix(in srgb, var(--color-aurora-cyan) 70%, transparent),
@@ -56,7 +56,7 @@
   --board-selected-ring-on-light: color-mix(in srgb, var(--color-aurora-cyan) 50%, var(--board-ink));
   --board-selected-ring-on-dark: var(--color-square-light);
   --board-drop-ring: color-mix(in srgb, var(--color-focus) 80%, transparent);
-  --board-lift-shadow: drop-shadow(0 1.4cqi 1cqi color-mix(in srgb, var(--board-ink) 42%, transparent));
+  --board-lift-shadow: drop-shadow(var(--shadow-board-lift) color-mix(in srgb, var(--board-ink) 42%, transparent));
   /* Last move: besides the tint, a thin inner ring that contrasts with the tinted square
      (3:1 or more on both square colors), so it also reads without color. */
   --board-last-ring-on-light: color-mix(in srgb, var(--color-aurora-violet) 70%, var(--color-brand-nebulosa));
@@ -139,7 +139,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--board-sheen);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-square-light) 14%, transparent);
+  box-shadow: inset var(--shadow-ring) color-mix(in srgb, var(--color-square-light) 14%, transparent);
   pointer-events: none;
 }
 
@@ -279,18 +279,12 @@
 
 .board-square--light .board-coord {
   color: var(--color-coord-on-light);
-  text-shadow:
-    0 0 1px var(--color-square-light),
-    0 0 2px var(--color-square-light),
-    0 0 4px var(--color-square-light);
+  text-shadow: var(--shadow-coord-on-light);
 }
 
 .board-square--dark .board-coord {
   color: var(--color-coord-on-dark);
-  text-shadow:
-    0 0 1px var(--color-square-dark),
-    0 0 2px var(--color-square-dark),
-    0 0 4px var(--color-square-dark);
+  text-shadow: var(--shadow-coord-on-dark);
 }
 
 .board-coord--rank {
@@ -465,8 +459,8 @@
   border-radius: 50%;
   background: var(--board-badge-color);
   box-shadow:
-    0 0 0 max(1.5px, 0.3cqi) color-mix(in srgb, var(--board-ink) 30%, transparent),
-    0 0 1.8cqi var(--board-badge-glow);
+    var(--shadow-board-ring-bold) color-mix(in srgb, var(--board-ink) 30%, transparent),
+    var(--shadow-board-glow-lg) var(--board-badge-glow);
   animation: board-badge-in var(--dur-medium) var(--ease-spring) both;
   animation-delay: var(--dur-instant);
 }
@@ -533,16 +527,16 @@
     color-mix(in srgb, var(--board-ring-color) 22%, transparent) 100%
   );
   box-shadow:
-    0 0 0 max(1px, 0.2cqi) color-mix(in srgb, var(--board-ink) 75%, transparent),
-    inset 0 0 0 max(1px, 0.2cqi) color-mix(in srgb, var(--board-ink) 75%, transparent),
-    0 0 1.5cqi color-mix(in srgb, var(--board-ring-glow) 80%, transparent),
-    inset 0 0 1.2cqi color-mix(in srgb, var(--board-ring-glow) 50%, transparent);
+    var(--shadow-board-ring) color-mix(in srgb, var(--board-ink) 75%, transparent),
+    inset var(--shadow-board-ring) color-mix(in srgb, var(--board-ink) 75%, transparent),
+    var(--shadow-board-glow-sm) color-mix(in srgb, var(--board-ring-glow) 80%, transparent),
+    inset var(--shadow-board-glow-xs) color-mix(in srgb, var(--board-ring-glow) 50%, transparent);
   animation: board-pop-in var(--dur-medium) var(--ease-spring) both;
 }
 
 .board-ring::after {
   opacity: 0;
-  box-shadow: 0 0 1.2cqi var(--board-ring-glow);
+  box-shadow: var(--shadow-board-glow-xs) var(--board-ring-glow);
   animation: board-ring-pulse var(--board-dur-pulse) var(--ease-out) infinite;
 }
 
@@ -575,8 +569,8 @@
   border-radius: 50%;
   border: calc(var(--board-stroke) * 1.25) solid var(--color-danger);
   box-shadow:
-    0 0 1.8cqi var(--glow-danger),
-    inset 0 0 1.2cqi var(--glow-danger);
+    var(--shadow-board-glow-lg) var(--glow-danger),
+    inset var(--shadow-board-glow-xs) var(--glow-danger);
   opacity: 0;
   animation: board-check-wave var(--board-dur-wave) var(--ease-out) both;
 }
@@ -606,8 +600,8 @@
 .board--checkmate .board-check-wave {
   border-width: calc(var(--board-stroke) * 2);
   box-shadow:
-    0 0 3cqi var(--glow-danger),
-    inset 0 0 2cqi var(--glow-danger);
+    var(--shadow-board-glow-2xl) var(--glow-danger),
+    inset var(--shadow-board-glow-xl) var(--glow-danger);
   /* Invisible until the mating move lands (no backwards fill). */
   animation: board-mate-wave var(--board-dur-mate-wave) var(--ease-out) var(--board-dur-mate-slide) forwards;
 }
@@ -630,7 +624,8 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 0 0.5cqi var(--glow-hint)) drop-shadow(0 0 1.6cqi color-mix(in srgb, var(--glow-hint) 60%, transparent));
+  filter: drop-shadow(var(--shadow-board-glow-2xs) var(--glow-hint))
+    drop-shadow(var(--shadow-board-glow-md) color-mix(in srgb, var(--glow-hint) 60%, transparent));
 }
 
 .board-arrow {

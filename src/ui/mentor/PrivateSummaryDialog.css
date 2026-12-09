@@ -25,8 +25,8 @@
     transparent 72%
   );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-special) 50%, transparent),
-    0 0 56px -10px color-mix(in srgb, var(--color-special) 80%, transparent);
+    var(--shadow-ring) color-mix(in srgb, var(--color-special) 50%, transparent),
+    var(--shadow-glow-emblem-lg) color-mix(in srgb, var(--color-special) 80%, transparent);
 }
 
 .private-summary .dialog-body {

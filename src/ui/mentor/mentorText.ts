@@ -28,7 +28,14 @@ export const FEATURE_DESCRIPTION: Record<MentorFeature, string> = {
   thermometer: 'Uma barra ao lado do tabuleiro mostra quem está melhor.',
 }
 
+/** Under the mentor settings, while the viewer's help shows to them alone. */
 export const PRIVATE_NOTE = 'Ninguém mais vê suas escolhas.'
+
+/**
+ * Two friends without the curtain: the help of whoever is on turn shows on the screen in front
+ * of both. Said instead of PRIVATE_NOTE then, and on the steps where they turn the curtain off.
+ */
+export const NO_CURTAIN_NOTE = 'Sem a cortina, os dois veem a ajuda de quem está na vez.'
 
 export const STATUS_PREPARING = 'Preparando o mentor…'
 export const STATUS_PREPARING_DETAIL = 'Na primeira vez, isso leva alguns segundos.'

@@ -8,7 +8,9 @@
  *   they never stack in four rows that take the room of the mentor's card;
  * - the card's "Por quê?" and "Dica" stay at its bottom edge when it has to scroll;
  * - short desktop windows (under 700 px of height) give the mentor's card room, and nothing
- *   jumps at 700 px.
+ *   jumps at 700 px;
+ * - "A partida atual vai terminar." under "Jogar com um amigo" (error dialog, slow notice) has the
+ *   attention tone of the same line in "Nova partida".
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -107,5 +109,13 @@ describe('Game screen layout styles', () => {
     const regularMin = valueOf(rule(game, '.game-side'), '--game-history-min').match(/^clamp\(([\d.]+rem),/)![1]
     expect(px(valueOf(rule(game, '.game-screen--wide .game-side', start), '--game-history-min'))).toBeLessThan(px(regularMin))
     expect(valueOf(rule(game, '.game-screen--wide .game-controls', start), 'padding')).toBe('var(--game-gap)')
+  })
+
+  it('says "A partida atual vai terminar." in the attention tone of "Nova partida"', () => {
+    const newGame = readFileSync(new URL('../setup/NewGameDialog.css', import.meta.url), 'utf8')
+    const inNewGame = rule(newGame, '.new-game-dialog .dialog-description')
+    const note = rule(game, '.game-ends-note')
+    expect(valueOf(note, 'color')).toBe('var(--color-warning-text)')
+    for (const property of ['color', 'font-weight']) expect(valueOf(note, property)).toBe(valueOf(inNewGame, property))
   })
 })

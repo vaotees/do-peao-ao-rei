@@ -11,7 +11,11 @@
  *   quiet second line), "pensando" while it thinks and "Preparando o computador 45%" while its
  *   engine loads (the human may already move). When loading takes long on the computer's turn, a
  *   calm notice over the board offers to play with a friend meanwhile; when it fails, a dialog
- *   offers to try again. "Desfazer" goes back to the human's turn (see game/undo.ts). Texts and
+ *   offers to try again (the position stays) or to play with a friend. With moves on the board,
+ *   both say under "Jogar com um amigo" that the current game will end. The dialog's words tell a
+ *   computer that never got ready ("Não consegui preparar o computador.", maybe the connection)
+ *   from one that stopped in the middle of the game ("O computador parou de responder.", nothing
+ *   about the connection). "Desfazer" goes back to the human's turn (see game/undo.ts). Texts and
  *   results speak to the human ("Sua vez", "Você venceu!").
  *
  * A tap that cannot pick a piece (the other side's piece, or the computer is thinking) shows a
@@ -126,6 +130,7 @@ import {
   describeTurn,
   describeUndo,
   drawnColorHint,
+  ENDS_GAME_NOTE,
   turnHint,
   type Perspective,
   type ResultText,
@@ -134,7 +139,7 @@ import { MoveHistory } from '../game/MoveHistory'
 import { PlayerChip, type PlayerOutcome } from '../game/PlayerChip'
 import { PromotionPicker } from '../game/PromotionPicker'
 import { SummaryFlow } from '../game/SummaryFlow'
-import { useComputerOpponent, type ComputerOpponent } from '../game/useComputerOpponent'
+import { useComputerOpponent, type ComputerFailure, type ComputerOpponent } from '../game/useComputerOpponent'
 import { useMoveSelection, type MoveSelection } from '../game/useMoveSelection'
 import {
   Curtain,
@@ -242,8 +247,24 @@ export const HINT_MS = 2600
 export const DRAWN_HINT_MS = 3200
 /** "Tentar de novo" reads "Tentando…" at least this long, so the tap visibly does something. */
 export const RETRY_FEEDBACK_MS = 800
-const ERROR_TEXT = 'Pode ser a conexão com a internet. Tente de novo ou jogue com um amigo neste aparelho.'
-const RETRY_FAILED_TEXT = 'Ainda não deu certo. Confira a internet e tente de novo.'
+/**
+ * The error dialog's words, by what went wrong (useComputerOpponent's `failure`); `failedAgain`
+ * replaces `text` when "Tentar de novo" did not help.
+ */
+const ERROR_COPY: Record<ComputerFailure, { title: string; text: string; failedAgain: string }> = {
+  // It never got ready in this game: most likely the download.
+  load: {
+    title: 'Não consegui preparar o computador.',
+    text: 'Pode ser a conexão com a internet. Tente de novo ou jogue com um amigo neste aparelho.',
+    failedAgain: 'Ainda não deu certo. Confira a internet e tente de novo.',
+  },
+  // It was playing and stopped: the connection has nothing to do with it, and the position stays.
+  stopped: {
+    title: 'O computador parou de responder.',
+    text: 'Tente de novo: a partida continua de onde parou.',
+    failedAgain: 'Ainda não deu certo. Tente de novo ou jogue com um amigo neste aparelho.',
+  },
+}
 const SLOW_TITLE = 'Está demorando um pouco.'
 const SLOW_TEXT = 'Você pode esperar ou jogar com um amigo.'
 
@@ -355,6 +376,10 @@ export function GameScreen({
     setRetryPhase('idle')
     setFailedAgain(opponent.status === 'error')
   }
+  // What the error dialog talks about: the latest failure, kept while "Tentando…" shows (the
+  // fresh engine is loading by then, so there is no failure for a moment).
+  const [errorKind, setErrorKind] = useState<ComputerFailure>('load')
+  if (opponent.failure !== null && opponent.failure !== errorKind) setErrorKind(opponent.failure)
   // The menu and mentor sheets only exist on narrow layouts: going wide closes them for good
   // (they must not pop open again by themselves when the screen gets narrow later).
   if (wide && menuOpen) setMenuOpen(false)
@@ -392,6 +417,7 @@ export function GameScreen({
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstMenuItemRef = useRef<HTMLButtonElement>(null)
   const retryButtonRef = useRef<HTMLButtonElement>(null)
+  const endsGameNoteId = useId()
   const mentorButtonRef = useRef<HTMLButtonElement>(null)
   const mentorControlRef = useRef<HTMLButtonElement>(null)
   const summaryTriggerRef = useRef<Element | null>(null)
@@ -434,6 +460,7 @@ export function GameScreen({
   const shownHint = hint && (hint.position === null || hint.position === snapshot) ? hint : null
   const retryBusy = retryPhase === 'busy'
   const errorOpen = opponent.status === 'error' || retryBusy
+  const errorCopy = ERROR_COPY[errorKind]
   // Loading takes long while the human waits for the computer: offer another way to play.
   const slowNotice = opponent.slowLoading && opponent.thinking && !errorOpen
 
@@ -485,9 +512,9 @@ export function GameScreen({
   // A new configuration from outside (the URL changed): start a game with it. The screen's own
   // changes come back here too, already applied.
   const configKey = serializeGameConfig(config)
-  const latest = useRef({ session, startGame, status: opponent.status, wide })
+  const latest = useRef({ session, startGame, status: opponent.status, failure: opponent.failure, wide })
   useLayoutEffect(() => {
-    latest.current = { session, startGame, status: opponent.status, wide }
+    latest.current = { session, startGame, status: opponent.status, failure: opponent.failure, wide }
   })
   useEffect(() => {
     const next = parseGameConfig(configKey)
@@ -557,12 +584,12 @@ export function GameScreen({
   useEffect(() => {
     if (retryPhase !== 'busy') return
     const timer = window.setTimeout(() => {
-      const { status } = latest.current
+      const { status, failure } = latest.current
       if (status === 'error') {
         // Failed again at once: the dialog stays, with new words, said once.
         setRetryPhase('idle')
         setFailedAgain(true)
-        announce(RETRY_FAILED_TEXT)
+        announce(ERROR_COPY[failure ?? 'load'].failedAgain)
       } else {
         // Ready, or still loading (the chip shows the progress): the dialog closes.
         setRetryPhase(status === 'loading' ? 'waiting' : 'idle')
@@ -714,6 +741,7 @@ export function GameScreen({
             )}
             {slowNotice && (
               <SlowLoadingNotice
+                inProgress={inProgress}
                 onPlayWithFriend={playWithFriend}
                 onFocusLost={() => boardEntry(layoutRef.current)?.focus({ preventScroll: true })}
               />
@@ -752,6 +780,7 @@ export function GameScreen({
                 onOpenSettings={() => openMentorSettings(document.activeElement)}
                 headingLevel={2}
                 quiet={hidden}
+                helpIsPrivate={hotSeat.helpIsPrivate}
                 className="game-mentor"
               />
             )}
@@ -954,6 +983,7 @@ export function GameScreen({
               actions={mentorActions}
               onOpenSettings={() => openMentorSettings(mentorButtonRef.current)}
               finalFocusRef={focusTargets.mentorButton}
+              helpIsPrivate={hotSeat.helpIsPrivate}
             />
           )}
 
@@ -966,6 +996,7 @@ export function GameScreen({
               onChange={(next) => setSeatSettings(viewer.id, next)}
               variant={wide ? 'dialog' : 'sheet'}
               finalFocusRef={focusTargets.settingsReturn}
+              helpIsPrivate={hotSeat.helpIsPrivate}
             />
           )}
 
@@ -992,8 +1023,8 @@ export function GameScreen({
             onClose={() => {}}
             dismissible={false}
             role="alertdialog"
-            title="Não consegui preparar o computador."
-            description={failedAgain ? RETRY_FAILED_TEXT : ERROR_TEXT}
+            title={errorCopy.title}
+            description={failedAgain ? errorCopy.failedAgain : errorCopy.text}
             initialFocusRef={retryButtonRef}
             finalFocusRef={afterErrorFocusRef}
             actions={
@@ -1010,10 +1041,23 @@ export function GameScreen({
                   <Icon name="replay" />
                   {retryBusy ? 'Tentando…' : 'Tentar de novo'}
                 </button>
-                <button type="button" className="btn" onClick={() => startGame(FRIEND_GAME)}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => startGame(FRIEND_GAME)}
+                  aria-describedby={inProgress ? endsGameNoteId : undefined}
+                >
                   <Icon name="users" />
                   Jogar com um amigo
                 </button>
+                {/* "Tentar de novo" keeps the position, this one starts over: with moves on the
+                    board, the same note as "Nova partida", in its attention tone, under the
+                    buttons and read with this one. */}
+                {inProgress && (
+                  <p id={endsGameNoteId} className="game-ends-note">
+                    {ENDS_GAME_NOTE}
+                  </p>
+                )}
               </>
             }
           />
@@ -1142,13 +1186,23 @@ function useBoardHint() {
   return { hint, showHint, clearHint }
 }
 
+interface SlowLoadingNoticeProps {
+  /** Moves are on the board: "Jogar com um amigo" ends this game, and the notice says so. */
+  inProgress: boolean
+  onPlayWithFriend: () => void
+  onFocusLost: () => void
+}
+
 /**
  * "Está demorando um pouco.": the computer still loads on its turn. Calm words and another way to
- * play; the chip keeps showing the progress. If it goes away while it holds the keyboard focus
- * (the computer just got ready), the focus moves on instead of falling back to the page.
+ * play; the chip keeps showing the progress. With moves on the board, "Jogar com um amigo" says
+ * that the current game will end, as in the error dialog. If the notice goes away while it holds
+ * the keyboard focus (the computer just got ready), the focus moves on instead of falling back to
+ * the page.
  */
-function SlowLoadingNotice({ onPlayWithFriend, onFocusLost }: { onPlayWithFriend: () => void; onFocusLost: () => void }) {
+function SlowLoadingNotice({ inProgress, onPlayWithFriend, onFocusLost }: SlowLoadingNoticeProps) {
   const titleId = useId()
+  const noteId = useId()
   const ref = useRef<HTMLDivElement>(null)
   const onFocusLostRef = useRef(onFocusLost)
   useLayoutEffect(() => {
@@ -1167,10 +1221,20 @@ function SlowLoadingNotice({ onPlayWithFriend, onFocusLost }: { onPlayWithFriend
         {SLOW_TITLE}
       </p>
       <p className="game-notice-text">{SLOW_TEXT}</p>
-      <button type="button" className="btn game-notice-action" onClick={onPlayWithFriend}>
+      <button
+        type="button"
+        className="btn game-notice-action"
+        onClick={onPlayWithFriend}
+        aria-describedby={inProgress ? noteId : undefined}
+      >
         <Icon name="users" />
         Jogar com um amigo
       </button>
+      {inProgress && (
+        <p id={noteId} className="game-ends-note">
+          {ENDS_GAME_NOTE}
+        </p>
+      )}
     </div>
   )
 }

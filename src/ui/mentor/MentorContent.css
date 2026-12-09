@@ -21,8 +21,8 @@
     var(--mentor-tone) 64%
   );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
-    0 0 20px -3px var(--mentor-tone-glow);
+    var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+    var(--shadow-glow-orb) var(--mentor-tone-glow);
   transition: box-shadow var(--dur-medium) var(--ease-out);
 }
 
@@ -42,14 +42,14 @@
   from {
     transform: scale(0.92);
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
-      0 0 8px -4px var(--mentor-tone-glow);
+      var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      var(--shadow-glow-orb-dim) var(--mentor-tone-glow);
   }
   to {
     transform: scale(1);
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--mentor-tone) 55%, transparent),
-      0 0 24px 0 var(--mentor-tone-glow);
+      var(--shadow-ring) color-mix(in srgb, var(--mentor-tone) 55%, transparent),
+      var(--shadow-glow-orb-bright) var(--mentor-tone-glow);
   }
 }
 
@@ -93,9 +93,9 @@
   left: 1px;
   width: 2px;
   height: 1.1em;
-  border-radius: 1px;
+  border-radius: var(--radius-pill);
   background: var(--mentor-tone);
-  box-shadow: 0 0 6px var(--mentor-tone-glow);
+  box-shadow: var(--shadow-glow-xs) var(--mentor-tone-glow);
 }
 
 .mentor-idle {

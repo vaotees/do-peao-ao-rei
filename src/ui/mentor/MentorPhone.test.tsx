@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef } from 'react'
 import type { MentorMessage } from '../../coach/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { PRESETS } from '../../mentor/settings'
 import { fakeMentorView, SAMPLE_MESSAGES } from './fixtures'
 import { MentorButton, MentorHintButton } from './MentorButtons'
 import { MentorPeek, MentorSheet } from './MentorPhone'
+import { STATUS_ERROR } from './mentorText'
 import { mockMatchMedia, prefersReducedMotion, visibleText } from './testing'
 
 let restoreMedia: () => void
@@ -46,7 +47,23 @@ describe('Thumb-bar buttons', () => {
 
   it('"Dica" waits, disabled, while no hint is available right now', () => {
     render(<MentorHintButton view={fakeMentorView({ canHint: false })} onRequestHint={vi.fn()} />)
-    expect((screen.getByRole('button', { name: 'Dica' }) as HTMLButtonElement).disabled).toBe(true)
+    const button = screen.getByRole('button', { name: 'Dica' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    // Not the viewer's turn, for instance: nothing more to say.
+    expect(button.hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('"Dica" tells screen readers why it waits when the analysis could not be prepared', () => {
+    const { container } = render(
+      <MentorHintButton view={fakeMentorView({ engineStatus: 'error', canHint: false })} onRequestHint={vi.fn()} />,
+    )
+    const button = screen.getByRole('button', { name: 'Dica' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    const reason = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(reason?.textContent).toBe(STATUS_ERROR)
+    // Read with the button, never shown: the bubble shows it already.
+    expect(reason?.hidden).toBe(true)
+    expect(visibleText(container)).toBe('Dica')
   })
 
   it('"Mentor" exists only while some help is on, and opens the sheet', () => {
@@ -144,6 +161,68 @@ describe('MentorPeek', () => {
     expect(screen.getByText('Preparando o mentor…')).toBeTruthy()
   })
 
+  it('says, the same way, when the analysis could not be prepared (the desktop card’s line)', () => {
+    const peek = (patch: Parameters<typeof fakeMentorView>[0], suppressed = false) => (
+      <MentorPeek view={fakeMentorView({ canHint: false, ...patch })} onExpand={vi.fn()} suppressed={suppressed} />
+    )
+    const { container, rerender } = render(peek({ engineStatus: 'error' }))
+    expect(STATUS_ERROR).toBe('Não deu para preparar a análise agora. A partida continua normalmente.')
+    const status = screen.getByText(STATUS_ERROR)
+    expect(status.closest('.mentor-peek')?.classList.contains('mentor-peek--error')).toBe(true)
+    expect(screen.queryByText('Preparando o mentor…')).toBeNull()
+    // A status, not a message: nothing to open, only a way to put it away.
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Dispensar aviso'])
+    // A message comes first, as with the loading pill.
+    rerender(peek({ engineStatus: 'error', message: SAMPLE_MESSAGES.development }))
+    expect(screen.queryByText(STATUS_ERROR)).toBeNull()
+    expect(screen.getByRole('button', { name: /Abrir o mentor/ })).toBeTruthy()
+    // Hidden while the sheet is open (it says the same there).
+    rerender(peek({ engineStatus: 'error' }, true))
+    expect(screen.queryByText(STATUS_ERROR)).toBeNull()
+    // The engine loads again (the next turn tries again): the loading pill instead.
+    rerender(peek({ engineStatus: 'loading' }))
+    expect(screen.queryByText(STATUS_ERROR)).toBeNull()
+    expect(screen.getByText('Preparando o mentor…')).toBeTruthy()
+    // A viewer whose help needs no engine has no engine status at all: nothing to say.
+    rerender(peek({ engineStatus: 'idle', settings: { ...PRESETS.off, radar: true } }))
+    expect(container.querySelector('.mentor-peek')).toBeNull()
+  })
+
+  it('"×" puts the analysis error away until the engine gets ready again, and hands the focus on', () => {
+    const mentorButton = createRef<HTMLButtonElement>()
+    const peek = (patch: Parameters<typeof fakeMentorView>[0]) => (
+      <>
+        <MentorPeek view={fakeMentorView({ canHint: false, ...patch })} onExpand={vi.fn()} dismissFocusRef={mentorButton} />
+        <button ref={mentorButton} type="button">
+          Mentor
+        </button>
+      </>
+    )
+    const { rerender } = render(peek({ engineStatus: 'error' }))
+    // Two lines over the status line on a short phone: the player may put it away.
+    const close = screen.getByRole('button', { name: 'Dispensar aviso' })
+    close.focus()
+    fireEvent.click(close)
+    expect(screen.queryByText(STATUS_ERROR)).toBeNull()
+    expect(document.activeElement).toBe(mentorButton.current)
+
+    // The next turn tries again and fails again: it stays away (the short pill still shows).
+    rerender(peek({ engineStatus: 'loading' }))
+    expect(screen.getByText('Preparando o mentor…')).toBeTruthy()
+    rerender(peek({ engineStatus: 'error' }))
+    expect(screen.queryByText(STATUS_ERROR)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Dispensar aviso' })).toBeNull()
+    // Messages still show as always.
+    rerender(peek({ engineStatus: 'error', message: SAMPLE_MESSAGES.development }))
+    expect(screen.getByRole('button', { name: /Abrir o mentor/ })).toBeTruthy()
+
+    // Once the engine worked again, a new failure is news: it shows again.
+    rerender(peek({ engineStatus: 'ready' }))
+    rerender(peek({ engineStatus: 'error' }))
+    expect(screen.getByText(STATUS_ERROR)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Dispensar aviso' })).toBeTruthy()
+  })
+
   it('hides while suppressed but keeps announcing', () => {
     const { rerender } = render(
       <MentorPeek view={fakeMentorView({ message: SAMPLE_MESSAGES.fork })} onExpand={vi.fn()} suppressed />,
@@ -195,6 +274,30 @@ describe('MentorSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dica' }))
     expect(requestHint).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('says "Só você vê" only while the help is private', () => {
+    const sheet = (helpIsPrivate?: boolean, thinking = false) => (
+      <MentorSheet
+        open
+        onClose={vi.fn()}
+        view={fakeMentorView({ message: SAMPLE_MESSAGES.hanging, thinking })}
+        actions={{ requestHint: vi.fn() }}
+        helpIsPrivate={helpIsPrivate}
+      />
+    )
+    const line = () => document.querySelector('.mentor-sheet-private')
+    const { rerender } = render(sheet())
+    expect(within(screen.getByRole('dialog', { name: 'Seu mentor' })).getByText('Só você vê')).toBeTruthy()
+
+    // Two friends without the curtain: both see the sheet, and it promises nothing.
+    rerender(sheet(false, true))
+    expect(screen.queryByText('Só você vê')).toBeNull()
+    expect(visibleText(line())).toBe('pensando…')
+    // With nothing to say, the line keeps its height (the message under it stays put).
+    rerender(sheet(false))
+    expect(line()?.textContent).toBe('\u00a0')
+    expect(screen.getByRole('dialog', { name: 'Seu mentor' })).toBeTruthy()
   })
 
   it('does not open when every help is off, and has no "Dica" without the feature', () => {

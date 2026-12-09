@@ -2,6 +2,8 @@
  * Collapsible move list in Portuguese notation (R, D, T, B, C; pawns without a letter).
  * It shows the moves and nothing else: no annotations, icons or marks of any kind (private
  * mentor help must never leak here). The latest move is highlighted and kept in view.
+ * The list's scroll box is a focusable, labelled region ("Histórico de lances"), so keyboard
+ * users can scroll back to older moves too (Safari never focuses a scroll box by itself).
  * A fixed notation key (the same for everyone) closes the card; on short windows it folds behind
  * a small button (foldLegend), so the mentor's card keeps its room.
  */
@@ -139,7 +141,15 @@ export function MoveHistory({
               <span>Brancas</span>
               <span>Pretas</span>
             </div>
-            <div ref={scrollRef} className="history-scroll">
+            {/* Tab reaches the list and the arrow keys scroll it. Its name is not the table's caption,
+                so screen readers do not say the same words twice. */}
+            <div
+              ref={scrollRef}
+              className="history-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Histórico de lances"
+            >
               <table className="history-table">
                 <caption className="visually-hidden">Lances da partida</caption>
                 <colgroup>

@@ -27,18 +27,48 @@ const FORK_ROOKS = 'r3r1k1/8/8/1N6/8/8/8/7K w - - 0 1'
 /** White's Queen can take d5, but the f6 Knight takes it back. */
 const QXD5 = '4k3/8/5n2/3p4/8/8/3Q4/4K3 w - - 0 1'
 const QXD5_ENGINE = { bestScore: { kind: 'cp' as const, value: 600 }, moveScore: { kind: 'cp' as const, value: -300 }, pv: ['d2d5', 'f6d5', 'e1e2'] }
+/** 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6: the a6 Pawn attacks the Bishop on b5 (4.Ba4 saves it). */
+const RUY = 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4'
+/** White mates in 2 along the e-file: 1.Re8+ Rxe8 2.Qxe8#. */
+const BACK_RANK = '3r2k1/5ppp/8/8/8/8/4RPPP/4Q1K1 w - - 0 1'
+const BACK_RANK_ENGINE = { bestScore: { kind: 'mate' as const, moves: 2 }, moveScore: { kind: 'mate' as const, moves: 2 }, pv: ['e2e8', 'd8e8', 'e1e8'] }
+/** A lone Rook against a lone King: Ra8+ checks, Ra2 is a quiet move. */
+const ROOK = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'
+/** White's castling allows Qh2#: the Bishop on d6 covers h2 once the Queen gets there. */
+const CASTLE_INTO_MATE = '1k6/8/3b4/8/5q2/8/P4PP1/4K2R w K - 0 1'
+/** White's castling takes the King away from the Bishop on e2, which the Rook on e8 attacks. */
+const CASTLE_HANGS = '4r1k1/8/8/8/8/8/4B3/4K2R w K - 0 1'
+/** White's castling gives check: the Rook lands on f1, facing the King on f8. */
+const CASTLE_CHECK = '5k2/8/8/8/8/8/8/4K2R w K - 0 1'
+/** Black's castling allows Qh7#: the Bishop on d3 covers h7 once the Queen gets there. */
+const THEY_CASTLE_INTO_MATE = '4k2r/p4pp1/8/5Q2/8/3B4/8/1K6 b k - 0 1'
+/** Black's castling takes the King away from the Bishop on e7, which the Rook on e1 attacks. */
+const THEY_CASTLE_HANGS = '4k2r/4b3/8/8/8/8/8/4R1K1 b k - 0 1'
+/** 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6: White to move (4.O-O is a gambit, it leaves the e4 Pawn hanging). */
+const TWO_KNIGHTS = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'
+/** The Rook on a7 attacks the Pawn on e7, which escapes by promoting on e8. */
+const PROMOTION_ESCAPES = '8/r3P3/8/8/8/8/8/2K4k w - - 0 1'
+/** The Pawn promotes on e8 with check: the new Queen faces the King on a8. */
+const PROMOTION_CHECK = 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1'
 
 /** Sentences end with ".", "!" or "?" followed by a space or the end. */
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+/).filter(Boolean)
 /** Move notation (SAN, in English or Portuguese letters) never appears in what the mentor says. */
 const NOTATION = /\b[KQRBNDTC][a-h1-8]?x?[a-h][1-8]\b|\b[a-h]x[a-h][1-8]\b|O-O|[+#=]/
+const colons = (sentence: string) => sentence.split(':').length - 1
 
-/** Every message: plain words, at most two sentences, each a real sentence (no lone "Boa!"). */
+/**
+ * Every message: plain words, at most two sentences, each a real sentence (no lone "Boa!") with
+ * at most one colon ("Dica: leve seu Cavalo para c3: desenvolver…" reads badly).
+ */
 function expectPlain(msg: MentorMessage) {
   for (const part of [msg.text, msg.why ?? '']) {
     expect(part).not.toMatch(NOTATION)
     expect(sentences(part).length).toBeLessThanOrEqual(2)
-    for (const sentence of sentences(part)) expect(sentence.split(' ').length).toBeGreaterThanOrEqual(4)
+    for (const sentence of sentences(part)) {
+      expect(sentence.split(' ').length).toBeGreaterThanOrEqual(4)
+      expect(colons(sentence), sentence).toBeLessThanOrEqual(1)
+    }
   }
   expect(msg.why ?? '').not.toMatch(/Linha do motor|lance mais forte/)
 }
@@ -135,6 +165,43 @@ describe('TemplateExplainer.narrate', () => {
     expect(msg.text).not.toMatch(/Garfo|Boa/)
     expect(msg.text).toBe('Xeque: seu Cavalo em c7 ataca o Rei das Pretas. Atenção: segundo o motor, havia lances bem melhores nesta posição.')
     expect(msg.tone).toBe('warning')
+  })
+
+  it('praises the viewer’s castling only when no fact says otherwise', () => {
+    expect(explainer.narrateNow(analyzeMove(ITALIAN, 'O-O'), { viewer: 'w', light: 'good' }).text).toBe(
+      'Você fez o roque: seu Rei ficou mais protegido e a Torre entrou no jogo.',
+    )
+    expect(explainer.narrateNow(analyzeMove(CASTLE_CHECK, 'O-O'), { viewer: 'w' }).text).toBe(
+      'Você fez o roque e deu xeque: seu Rei ficou mais protegido e a Torre entrou no jogo.',
+    )
+    // It allows a mate in one (chess.js sees Qh2#).
+    const mated = explainer.narrateNow(analyzeMove(CASTLE_INTO_MATE, 'O-O'), { viewer: 'w', opponentName: 'Calmo' })
+    expect(mated.text).toBe('Você fez o roque. Cuidado: agora o Calmo pode dar xeque-mate com a Dama em h2.')
+    expect(mated.why).toBe('Depois do seu lance, a Dama do Calmo vai para h2 e dá xeque, e seu Rei não tem como escapar.')
+    expect(mated.tone).toBe('danger')
+    expect(mated.terms).toEqual(['roque', 'xeque-mate'])
+    // It leaves a piece hanging.
+    const hanging = explainer.narrateNow(analyzeMove(CASTLE_HANGS, 'O-O'), { viewer: 'w' })
+    expect(hanging.text).toBe('Você fez o roque. Atenção: seu Bispo em e2 ficou pendurado.')
+    expect(hanging.tone).toBe('warning')
+    // The engine judged it red.
+    expect(explainer.narrateNow(analyzeMove(ITALIAN, 'O-O'), { viewer: 'w', light: 'bad' }).text).toBe(
+      'Você fez o roque. Atenção: segundo o motor, havia lances bem melhores nesta posição.',
+    )
+    expect(explainer.narrateNow(analyzeMove(CASTLE_CHECK, 'O-O'), { viewer: 'w', light: 'bad' }).text).toBe(
+      'Você fez o roque e deu xeque. Atenção: segundo o motor, havia lances bem melhores nesta posição.',
+    )
+  })
+
+  it('says the opponent castled to protect the King only when no fact says otherwise', () => {
+    expect(explainer.narrateNow(analyzeMove(ITALIAN, 'O-O'), { viewer: 'b' }).text).toBe('As Brancas fizeram o roque para proteger o Rei.')
+    // It allows a mate in one (Qh7#): the King is not protected, so no purpose is claimed.
+    expect(explainer.narrateNow(analyzeMove(THEY_CASTLE_INTO_MATE, 'O-O'), { viewer: 'w', opponentName: 'Calmo' }).text).toBe(
+      'O Calmo fez o roque.',
+    )
+    expect(explainer.narrateNow(analyzeMove(THEY_CASTLE_HANGS, 'O-O'), { viewer: 'w' }).text).toBe(
+      'As Pretas fizeram o roque. Oportunidade: o Bispo das Pretas em e7 ficou pendurado.',
+    )
   })
 
   it('says the mate the viewer’s own move allows, even without the engine (chess.js)', () => {
@@ -304,8 +371,67 @@ describe('TemplateExplainer.warn', () => {
 describe('TemplateExplainer.hint', () => {
   it('gives the best move in words with one reason', () => {
     const msg = explainer.hintNow(analyzeMove(FORK_CHECK, 'Nc7+'))
-    expect(msg.text).toBe('Dica: leve seu Cavalo para c7: é um garfo, ele ataca a Torre e o Rei ao mesmo tempo.')
+    expect(msg.text).toBe('Dica: leve seu Cavalo para c7 para fazer um garfo, atacando a Torre e o Rei ao mesmo tempo.')
     expect(msg.why).toBe('O Rei das Pretas fica em xeque e a Torre em a8 vale mais que o Cavalo.')
+  })
+
+  it('is one natural sentence whose only colon follows "Dica"', () => {
+    const hint = (fen: string, move: string, engine?: Parameters<typeof analyzeMove>[2]) =>
+      explainer.hintNow(analyzeMove(fen, move, engine)).text
+    const cases: Array<[string, string]> = [
+      [hint(FOOLS_G4, 'Qh4#'), 'Dica: leve sua Dama para h4 e dê xeque-mate!'],
+      [hint(BACK_RANK, 'Re8+', BACK_RANK_ENGINE), 'Dica: leve sua Torre para e8 para começar um xeque-mate em 2 lances.'],
+      [hint(FORK_ROOKS, 'Nc7'), 'Dica: leve seu Cavalo para c7 para fazer um garfo, atacando as duas Torres ao mesmo tempo.'],
+      [hint(RUY, 'Ba4'), 'Dica: tire seu Bispo do perigo e leve-o para a4.'],
+      [hint(ITALIAN, 'O-O'), 'Dica: faça o roque para deixar seu Rei mais seguro e colocar a Torre no jogo.'],
+      [hint(START, 'Nc3'), 'Dica: leve seu Cavalo para c3, um lance de desenvolvimento que coloca mais uma peça no jogo.'],
+      [hint(ROOK, 'Ra8+'), 'Dica: leve sua Torre para a8 e dê xeque, obrigando as Pretas a proteger o Rei.'],
+      [hint(ROOK, 'Ra2'), 'Dica: leve sua Torre para a2, o lance que o motor considera mais forte aqui.'],
+      // A promotion takes two steps: what the move also does joins the same list.
+      [hint('6k1/4P3/6K1/8/8/8/8/8 w - - 0 1', 'e7e8q'), 'Dica: avance o Peão para e8, promova-o a Dama e dê xeque-mate!'],
+      [
+        hint('3r2k1/4P3/8/8/8/8/8/4K3 w - - 0 1', 'e7d8q'),
+        'Dica: capture a Torre em d8 com o Peão, promova-o a Dama e dê xeque, sem perder nada em troca.',
+      ],
+      [hint(PROMOTION_CHECK, 'e7e8q'), 'Dica: avance o Peão para e8, promova-o a Dama e dê xeque.'],
+      [hint(PROMOTION_ESCAPES, 'e7e8q'), 'Dica: avance o Peão para e8 e promova-o a Dama.'],
+    ]
+    for (const [text, expected] of cases) {
+      expect(text).toBe(expected)
+      expect(sentences(text)).toHaveLength(1)
+      expect(colons(text)).toBe(1)
+    }
+  })
+
+  it('a Pawn that escapes by promoting is told as a promotion, not as a piece taken out of danger', () => {
+    // The facts flag a rescue, but the piece in danger was the Pawn, never the new Queen.
+    const facts = analyzeMove(PROMOTION_ESCAPES, 'e7e8q')
+    expect(facts.rescued).toBeDefined()
+    const msg = explainer.hintNow(facts)
+    expect(msg.text).toBe('Dica: avance o Peão para e8 e promova-o a Dama.')
+    expect(msg.why).toBe('Uma Dama vale 9 pontos, e o Peão vale só 1.')
+    expect(msg.terms).toEqual(['promocao'])
+  })
+
+  it('promises a safer King after the hinted castling only when it allows no mate', () => {
+    const safer = 'Dica: faça o roque para deixar seu Rei mais seguro e colocar a Torre no jogo.'
+    expect(explainer.hintNow(analyzeMove(ITALIAN, 'O-O')).text).toBe(safer)
+    // A gambit: the e4 Pawn hangs after 4.O-O, but the King really is safer on g1.
+    const gambit = analyzeMove(TWO_KNIGHTS, 'O-O')
+    expect(gambit.hangingAfter.map((piece) => piece.square)).toEqual(['e4'])
+    expect(explainer.hintNow(gambit).text).toBe(safer)
+    // In a lost position the engine's best move can be a castling that still allows a mate
+    // (the hint gets the best move's score as the move's score).
+    const lost = analyzeMove(CASTLE_INTO_MATE, 'e1g1', {
+      bestScore: { kind: 'mate', moves: -1 },
+      moveScore: { kind: 'mate', moves: -1 },
+      pv: ['e1g1', 'f4h2'],
+    })
+    expect(lost.allowsMate).toEqual({ inMoves: 1 })
+    const msg = explainer.hintNow(lost)
+    expect(msg.text).toBe('Dica: faça o roque, o lance que o motor considera mais forte aqui.')
+    expect(msg.why).toBe('No roque, o Rei vai para g1 e a Torre, para f1.')
+    expect(msg.terms).toEqual(['roque'])
   })
 
   it('mentions a free capture', () => {
@@ -370,22 +496,27 @@ describe('TemplateExplainer.hint', () => {
   })
 
   it('names the computer with singular verbs', () => {
-    const facts = analyzeMove('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'Ra8+', {
+    const facts = analyzeMove(ROOK, 'Ra8+', {
       bestScore: { kind: 'cp', value: 900 },
       moveScore: { kind: 'cp', value: 900 },
       pv: ['a1a8', 'e8e7'],
     })
-    expect(explainer.hintNow(facts, { opponentName: 'Calmo' }).text).toBe('Dica: leve sua Torre para a8 e dê xeque: o Calmo terá que proteger o Rei.')
-    expect(explainer.hintNow(facts).text).toBe('Dica: leve sua Torre para a8 e dê xeque: as Pretas terão que proteger o Rei.')
+    expect(explainer.hintNow(facts, { opponentName: 'Calmo' }).text).toBe('Dica: leve sua Torre para a8 e dê xeque, obrigando o Calmo a proteger o Rei.')
+    expect(explainer.hintNow(facts).text).toBe('Dica: leve sua Torre para a8 e dê xeque, obrigando as Pretas a proteger o Rei.')
+    const free = analyzeMove('4k3/8/3p4/4N3/8/8/8/4K3 b - - 0 1', 'dxe5')
+    expect(explainer.hintNow(free, { opponentName: 'Calmo' }).why).toBe(
+      'O Cavalo vale 3 pontos, e o motor não vê como o Calmo recupere esse material logo em seguida.',
+    )
+    expect(explainer.hintNow(free).why).toBe('O Cavalo vale 3 pontos, e o motor não vê como as Brancas recuperem esse material logo em seguida.')
   })
 
   it('falls back to an honest generic reason', () => {
-    const msg = explainer.hintNow(analyzeMove('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'Ra2'))
-    expect(msg.text).toBe('Dica: leve sua Torre para a2: é o lance que o motor considera mais forte aqui.')
+    const msg = explainer.hintNow(analyzeMove(ROOK, 'Ra2'))
+    expect(msg.text).toBe('Dica: leve sua Torre para a2, o lance que o motor considera mais forte aqui.')
   })
 })
 
-describe('TemplateExplainer: every message is plain words in at most two sentences', () => {
+describe('TemplateExplainer: every message is plain words in at most two sentences, with one colon at most in each', () => {
   const players = [{}, { opponentName: 'Calmo' }]
   const narrations: Array<[string, string]> = [
     [START, 'Nf3'],
@@ -405,6 +536,13 @@ describe('TemplateExplainer: every message is plain words in at most two sentenc
     ['4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1', 'dxe6'],
     ['k7/2K5/8/8/8/8/8/1Q6 w - - 0 1', 'Qb6'],
     ['rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3', 'cxd5'],
+    [CASTLE_INTO_MATE, 'O-O'],
+    [CASTLE_HANGS, 'O-O'],
+    [CASTLE_CHECK, 'O-O'],
+    [THEY_CASTLE_INTO_MATE, 'O-O'],
+    [THEY_CASTLE_HANGS, 'O-O'],
+    [RUY, 'Ba4'],
+    [BACK_RANK, 'Re8+'],
   ]
 
   it('narrations, for both players, with and without engine context', () => {
@@ -435,6 +573,17 @@ describe('TemplateExplainer: every message is plain words in at most two sentenc
       [ITALIAN, 'e1g1', { bestScore: { kind: 'cp', value: 30 }, moveScore: { kind: 'cp', value: 30 }, pv: ['e1g1'] }],
       ['8/4P3/8/8/8/8/k7/4K3 w - - 0 1', 'e7e8q', { bestScore: { kind: 'cp', value: 900 }, moveScore: { kind: 'cp', value: 900 }, pv: ['e7e8q'] }],
       [FOOLS_G4, 'd8h4', { bestScore: { kind: 'mate', moves: 1 }, moveScore: { kind: 'mate', moves: 1 }, pv: ['d8h4'] }],
+      // Every kind of hint: a mate in 2, a rescue, development, the center, a check, a quiet move,
+      // promotions that also mate or capture with check, and a castling that allows a mate.
+      [BACK_RANK, 'e2e8', BACK_RANK_ENGINE],
+      [RUY, 'b5a4', { bestScore: { kind: 'cp', value: 30 }, moveScore: { kind: 'cp', value: 30 }, pv: ['b5a4', 'g8f6'] }],
+      [START, 'b1c3', { bestScore: { kind: 'cp', value: 30 }, moveScore: { kind: 'cp', value: 20 }, pv: ['b1c3', 'd7d5'] }],
+      [START, 'e2e4', { bestScore: { kind: 'cp', value: 30 }, moveScore: { kind: 'cp', value: 30 }, pv: ['e2e4', 'e7e5'] }],
+      [ROOK, 'a1a8', { bestScore: { kind: 'cp', value: 900 }, moveScore: { kind: 'cp', value: 900 }, pv: ['a1a8', 'e8e7'] }],
+      [ROOK, 'a1a2', { bestScore: { kind: 'cp', value: 900 }, moveScore: { kind: 'cp', value: 900 }, pv: ['a1a2', 'e8d7'] }],
+      ['6k1/4P3/6K1/8/8/8/8/8 w - - 0 1', 'e7e8q', { bestScore: { kind: 'mate', moves: 1 }, moveScore: { kind: 'mate', moves: 1 }, pv: ['e7e8q'] }],
+      ['3r2k1/4P3/8/8/8/8/8/4K3 w - - 0 1', 'e7d8q', { bestScore: { kind: 'cp', value: 900 }, moveScore: { kind: 'cp', value: 900 }, pv: ['e7d8q', 'g8g7'] }],
+      [CASTLE_INTO_MATE, 'e1g1', { bestScore: { kind: 'cp', value: -900 }, moveScore: { kind: 'mate', moves: -1 }, pv: ['e1g1', 'f4h2'] }],
     ]
     for (const [fen, uci, engine] of engineCases) {
       const facts = analyzeMove(fen, uci, engine)
@@ -514,8 +663,9 @@ describe('TemplateExplainer.lesson (private summary)', () => {
     expect(lesson({ movesPlayed: 0 }).text).toBe('Você ainda não fez nenhum lance nesta partida.')
   })
 
-  it('every lesson is plain words in at most two sentences', () => {
+  it('every lesson is plain words in at most two sentences, with one colon at most in each', () => {
     const cases: Array<Partial<GameLessonFacts>> = [
+      { analysedMoves: 5, goodMoves: 3 },
       { mated: { moveNumber: 4, piece: 'q', to: 'f7', after: { moved: 'n', to: 'f6' } } },
       { mated: { moveNumber: 1, piece: 'q', to: 'f7' } },
       { piecesLost: [{ moveNumber: 12, san: 'Qd5', moved: 'q', to: 'd5', piece: 'q', square: 'd5' }] },

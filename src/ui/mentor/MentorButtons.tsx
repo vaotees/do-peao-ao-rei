@@ -5,10 +5,12 @@
  *
  * MentorHintButton ("Dica") and MentorButton ("Mentor") are the thumb-bar parts for phones.
  * When their feature is off they render nothing at all (no button, no label, no aria text).
+ * A "Dica" that waits because the analysis could not be prepared tells screen readers why.
  */
-import type { ComponentPropsWithRef } from 'react'
+import { useId, type ComponentPropsWithRef } from 'react'
 import type { MentorView } from '../../mentor/types'
 import { MentorIcon, type MentorIconName } from './MentorIcon'
+import { STATUS_ERROR } from './mentorText'
 import '../components/IconButton.css'
 import './MentorButtons.css'
 
@@ -72,20 +74,33 @@ export interface MentorHintButtonProps extends BarButtonProps {
 
 /**
  * "Dica" for the phone action bar. Exists only while the viewer's "Dica" feature is on;
- * disabled while a hint is not available right now (not the viewer's turn, game over...).
+ * disabled while a hint is not available right now (not the viewer's turn, game over...). When
+ * that is because the viewer's analysis could not be prepared, the button is described by the
+ * same calm line the mentor's bubble shows (a hidden element, read with the button).
  */
 export function MentorHintButton({ view, onRequestHint, disabled, ...rest }: MentorHintButtonProps) {
+  const reasonId = useId()
   if (!view.enabled || !view.settings.hint) return null
+  const unavailable = disabled || !view.canHint
+  const reason = unavailable && view.engineStatus === 'error' ? STATUS_ERROR : null
   return (
-    <MentorIconButton
-      icon="hint"
-      label="Dica"
-      showLabel="stacked"
-      variant="ghost"
-      disabled={disabled || !view.canHint}
-      onClick={onRequestHint}
-      {...rest}
-    />
+    <>
+      <MentorIconButton
+        icon="hint"
+        label="Dica"
+        showLabel="stacked"
+        variant="ghost"
+        disabled={unavailable}
+        aria-describedby={reason ? reasonId : undefined}
+        onClick={onRequestHint}
+        {...rest}
+      />
+      {reason && (
+        <span id={reasonId} hidden>
+          {reason}
+        </span>
+      )}
+    </>
   )
 }
 

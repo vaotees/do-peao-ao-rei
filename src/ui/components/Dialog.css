@@ -9,7 +9,7 @@
   background: var(--glass-bg-strong);
   border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-lg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);

@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_COMPUTER_GAME, FRIEND_GAME } from '../../game/config'
 import { PRESETS } from '../../mentor/settings'
 import { getSeatSettings, resetSeatSettingsStore, setSeatSettings } from '../../mentor/settingsStore'
+import { ENDS_GAME_NOTE } from '../game/gameText'
 import { CURTAIN_CHOICE_KEY } from '../screens/useHotSeat'
-import { ENDS_GAME_NOTE, SETUP_TITLE, SetupScreen, type SetupScreenProps } from './SetupScreen'
+import { SETUP_TITLE, SetupScreen, type SetupScreenProps } from './SetupScreen'
 
 beforeEach(() => {
   localStorage.clear()
@@ -26,6 +27,11 @@ const stepLabel = () =>
   [...document.querySelectorAll('.private-setup-step')].filter((el) => !el.closest('[hidden]')).map((el) => el.textContent)
 const curtainSwitch = () => screen.queryByRole('switch', { name: 'Cortina entre os turnos' })
 const heading = (level: number) => screen.getByRole('heading', { level })
+/** Step 2 only (step 1 stays in the page, hidden, with its own texts). */
+const stepTwo = () => within(document.querySelector<HTMLElement>('.setup-screen-step-two')!)
+
+const PRIVATE_NOTE = 'Ninguém mais vê suas escolhas.'
+const NO_CURTAIN_NOTE = 'Sem a cortina, os dois veem a ajuda de quem está na vez.'
 
 describe('SetupScreen: step 1, "Contra quem?"', () => {
   it('shows step 1 of 2 with Computador preselected (Calmo, Brancas)', () => {
@@ -69,6 +75,23 @@ describe('SetupScreen: step 1, "Contra quem?"', () => {
     expect(curtainSwitch()).toBeNull()
     expect(radio('Calmo').checked).toBe(true)
   })
+
+  it('switched off, the curtain gets a line under it: both will see the help of whoever is on turn', () => {
+    renderSetup()
+    fireEvent.click(radio('Amigo no mesmo aparelho'))
+    // On (the default): the switch alone, as always.
+    expect(screen.queryByText(NO_CURTAIN_NOTE)).toBeNull()
+    fireEvent.click(curtainSwitch()!)
+    const line = screen.getByText(NO_CURTAIN_NOTE)
+    // Under the switch, so turning it off never moves the switch.
+    expect(curtainSwitch()!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(curtainSwitch()!)
+    expect(screen.queryByText(NO_CURTAIN_NOTE)).toBeNull()
+    // Against the computer there is no curtain, and no line.
+    fireEvent.click(curtainSwitch()!)
+    fireEvent.click(radio('Computador'))
+    expect(screen.queryByText(NO_CURTAIN_NOTE)).toBeNull()
+  })
 })
 
 describe('SetupScreen: step 2 against the computer', () => {
@@ -83,6 +106,10 @@ describe('SetupScreen: step 2 against the computer', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Seu mentor (só você vê)')
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
     expect(radio('Mentor discreto').checked).toBe(true)
+    // Against the computer the help is the player's alone, as always.
+    expect(screen.getByText('Só você vê')).toBeTruthy()
+    expect(screen.getByText(PRIVATE_NOTE)).toBeTruthy()
+    expect(screen.queryByText(NO_CURTAIN_NOTE)).toBeNull()
 
     fireEvent.click(radio('Sem mentor'))
     // Saved only when the game starts.
@@ -115,17 +142,28 @@ describe('SetupScreen: step 2 between friends', () => {
     fireEvent.click(curtainSwitch()!)
     fireEvent.click(button('Continuar'))
 
+    // Both players looked at step 1 together: White gets the device before any choice shows.
+    expect(stepLabel()).toEqual(['Passo 2 de 2'])
+    expect(heading(2).textContent).toBe('Passe o aparelho para as Brancas')
+    expect(document.activeElement).toBe(heading(2))
+    expect(document.querySelector('.mentor-settings')).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Mentor completo' })).toBeNull()
+    fireEvent.click(button('Continuar'))
+
     // White's private step.
     expect(stepLabel()).toEqual(['Passo 2 de 2 · Brancas'])
     expect(heading(2).textContent).toBe('Brancas, escolha seu mentor (só você vê)')
     expect(document.activeElement).toBe(heading(2))
     expect(radio('Mentor completo').checked).toBe(true)
+    // The curtain is on: the help will be White's alone.
+    expect(screen.getByText(PRIVATE_NOTE)).toBeTruthy()
     fireEvent.click(radio('Mentor discreto'))
     fireEvent.click(button('Pronto'))
 
     // The handover is neutral: no mentor choice in the page.
     expect(stepLabel()).toEqual(['Passo 2 de 2'])
     expect(heading(2).textContent).toBe('Passe o aparelho para as Pretas')
+    expect(document.activeElement).toBe(heading(2))
     expect(screen.queryAllByRole('radio')).toHaveLength(0)
     expect(screen.queryByText(/discreto/i)).toBeNull()
     fireEvent.click(button('Continuar'))
@@ -144,27 +182,51 @@ describe('SetupScreen: step 2 between friends', () => {
     expect(localStorage.getItem(CURTAIN_CHOICE_KEY)).toBe('true')
   })
 
-  it('carries the curtain choice made on step 1', () => {
+  it('carries the curtain choice made on step 1, and says on each private step what it means', () => {
     const { onStart } = renderSetup()
+    const stepTwoText = () => document.querySelector('.setup-screen-step-two')?.textContent ?? ''
     fireEvent.click(radio('Amigo no mesmo aparelho'))
     fireEvent.click(curtainSwitch()!)
     fireEvent.click(button('Continuar'))
+    fireEvent.click(button('Continuar'))
+    // Still chosen on a screen of one's own, but without the curtain both will see the help during
+    // the game: no "só você vê", and the note says so.
+    expect(heading(2).textContent).toBe('Brancas, escolha seu mentor')
+    expect(stepTwoText()).not.toMatch(/só você vê/i)
+    expect(stepTwo().getByText(NO_CURTAIN_NOTE)).toBeTruthy()
+    expect(screen.queryByText(PRIVATE_NOTE)).toBeNull()
     fireEvent.click(button('Pronto'))
     fireEvent.click(button('Continuar'))
+    expect(heading(2).textContent).toBe('Pretas, escolha seu mentor')
+    expect(stepTwoText()).not.toMatch(/só você vê/i)
+    expect(stepTwo().getByText(NO_CURTAIN_NOTE)).toBeTruthy()
+    expect(screen.queryByText(PRIVATE_NOTE)).toBeNull()
     fireEvent.click(button('Começar a partida'))
     expect(onStart).toHaveBeenCalledWith(FRIEND_GAME, { curtain: false })
     expect(localStorage.getItem(CURTAIN_CHOICE_KEY)).toBe('false')
   })
 
-  it.each([
-    ['the handover', ['Pronto']],
-    ["Black's step", ['Pronto', 'Continuar']],
-  ])('"Voltar" on %s goes back to step 1 and throws both choices away', (_where, clicks) => {
-    const { onStart, onBack } = renderSetup()
-    fireEvent.click(radio('Amigo no mesmo aparelho'))
+  /** From step 1 between friends to each screen of step 2 (White picks "Sem mentor" on the way). */
+  const toWhiteHandover = () => fireEvent.click(button('Continuar'))
+  const toBlackHandover = () => {
+    toWhiteHandover()
     fireEvent.click(button('Continuar'))
     fireEvent.click(radio('Sem mentor'))
-    for (const name of clicks) fireEvent.click(button(name))
+    fireEvent.click(button('Pronto'))
+  }
+  const toBlackStep = () => {
+    toBlackHandover()
+    fireEvent.click(button('Continuar'))
+  }
+
+  it.each([
+    ["White's handover", toWhiteHandover],
+    ["Black's handover", toBlackHandover],
+    ["Black's step", toBlackStep],
+  ])('"Voltar" on %s goes back to step 1 and throws both choices away', (_where, goThere) => {
+    const { onStart, onBack } = renderSetup()
+    fireEvent.click(radio('Amigo no mesmo aparelho'))
+    goThere()
     fireEvent.click(button('Voltar'))
 
     expect(stepLabel()).toEqual(['Passo 1 de 2'])
@@ -174,18 +236,37 @@ describe('SetupScreen: step 2 between friends', () => {
     expect(onStart).not.toHaveBeenCalled()
     expect(getSeatSettings('local-w')).toEqual(PRESETS.full)
 
-    // Whoever holds the device now never sees White's choice: White's step starts again.
+    // Whoever holds the device now never sees White's choice: White's handover, then White's
+    // step from the full mentor again.
+    fireEvent.click(button('Continuar'))
+    expect(heading(2).textContent).toBe('Passe o aparelho para as Brancas')
     fireEvent.click(button('Continuar'))
     expect(stepLabel()).toEqual(['Passo 2 de 2 · Brancas'])
     expect(radio('Mentor completo').checked).toBe(true)
   })
 
-  it('"Voltar" on White\'s step goes back to step 1', () => {
+  it('"Voltar" on White\'s step goes back to White\'s handover, throwing White\'s choice away, then to step 1', () => {
     renderSetup()
     fireEvent.click(radio('Amigo no mesmo aparelho'))
     fireEvent.click(button('Continuar'))
+    fireEvent.click(button('Continuar'))
+    fireEvent.click(radio('Sem mentor'))
+    fireEvent.click(button('Voltar'))
+    // A neutral screen: White's choice is not in the page.
+    expect(stepLabel()).toEqual(['Passo 2 de 2'])
+    expect(heading(2).textContent).toBe('Passe o aparelho para as Brancas')
+    expect(document.activeElement).toBe(heading(2))
+    expect(document.querySelector('.mentor-settings')).toBeNull()
+    // Whoever takes the device now may be the other player: White's step starts over.
+    fireEvent.click(button('Continuar'))
+    expect(stepLabel()).toEqual(['Passo 2 de 2 · Brancas'])
+    expect(radio('Mentor completo').checked).toBe(true)
+    expect(radio('Sem mentor').checked).toBe(false)
+    fireEvent.click(button('Voltar'))
+    expect(heading(2).textContent).toBe('Passe o aparelho para as Brancas')
     fireEvent.click(button('Voltar'))
     expect(stepLabel()).toEqual(['Passo 1 de 2'])
+    expect(document.activeElement).toBe(heading(1))
   })
 })
 
@@ -215,6 +296,8 @@ describe('SetupScreen: a game in progress', () => {
     expect(note()).toBeNull()
     fireEvent.click(button('Continuar'))
     expect(note()).toBeNull()
+    fireEvent.click(button('Continuar'))
+    expect(note()).toBeNull()
     fireEvent.click(button('Pronto'))
     expect(note()).toBeNull()
     fireEvent.click(button('Continuar'))
@@ -230,6 +313,7 @@ describe('SetupScreen: a game in progress', () => {
     expect(startDescription()).toBeNull()
     fireEvent.click(button('Voltar'))
     fireEvent.click(radio('Amigo no mesmo aparelho'))
+    fireEvent.click(button('Continuar'))
     fireEvent.click(button('Continuar'))
     fireEvent.click(button('Pronto'))
     fireEvent.click(button('Continuar'))

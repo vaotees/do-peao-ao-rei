@@ -13,7 +13,7 @@
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--color-accent);
-  box-shadow: 0 0 8px var(--glow-hint);
+  box-shadow: var(--shadow-glow-sm) var(--glow-hint);
   animation: mentor-busy-pulse calc(var(--dur-slow) * 2) var(--ease-in-out) infinite alternate;
 }
 

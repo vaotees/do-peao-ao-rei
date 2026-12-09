@@ -1,6 +1,6 @@
 .history {
   --history-num-w: 3.25rem;
-  --history-latest-ring: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --history-latest-ring: inset var(--shadow-ring) color-mix(in srgb, var(--color-accent) 45%, transparent);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -113,6 +113,15 @@
   mask-image: linear-gradient(to bottom, transparent, var(--color-text) var(--space-3));
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-text) 22%, transparent) transparent;
+}
+
+/* Keyboard focus (Tab reaches the list, the arrow keys scroll it). The fade mask would hide the
+   usual ring, drawn outside the box, so the ring (the global one, in the focus color) goes
+   inside, and the fade gives way while it shows. */
+.history-scroll:focus-visible {
+  outline-offset: -3px;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .history-col-number {

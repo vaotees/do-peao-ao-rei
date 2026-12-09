@@ -29,9 +29,9 @@
     var(--color-bg-raised);
   border: 1px solid color-mix(in srgb, var(--mentor-tone) 38%, var(--glass-border));
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-md),
-    0 0 30px -12px var(--mentor-tone-glow);
+    var(--shadow-glow-card-md) var(--mentor-tone-glow);
   animation: mentor-peek-in var(--dur-medium) var(--ease-spring) both;
 }
 
@@ -112,6 +112,26 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   white-space: nowrap;
+}
+
+/* "Não deu para preparar a análise agora…": a status too, but a longer one that may take two
+   lines. Centered with auto margins instead of the pill's transform (which would leave it only
+   half the width to wrap in), with the bubble's corners instead of the pill's round ends. Its
+   "×" sits at the end, as in a message's bubble. */
+.mentor-peek--error {
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: min(100% - 2 * var(--space-3), 34rem);
+  padding-inline-end: var(--space-1);
+  border-radius: var(--radius-lg);
+  transform: none;
+  animation-name: mentor-peek-in;
+}
+
+.mentor-peek--error .mentor-peek-status-text {
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* ---- Sheet ---- */

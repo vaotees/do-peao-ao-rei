@@ -19,6 +19,7 @@ import { resetSeatSettingsStore } from '../../mentor/settingsStore'
 import { MENTOR_KEY_PREFIX, mentorStorageKey } from '../../mentor/storage'
 import type { SeatId } from '../../mentor/types'
 import type { BoardViewProps } from '../board/types'
+import { STATUS_ERROR } from '../mentor/mentorText'
 import { mockMatchMedia, visibleText } from '../mentor/testing'
 import { GameScreen } from './GameScreen'
 import { CURTAIN_CHOICE_KEY } from './useHotSeat'
@@ -220,10 +221,11 @@ const setupLayer = () => {
   return within(layer)
 }
 
-/** The private setup through the UI: the curtain switch, then each player's own choice. */
+/** The private setup through the UI: the curtain switch, then each player's own choice, each after a handover. */
 function privateSetup({ curtain, white, black }: { curtain: boolean; white: string; black: string }) {
   const curtainSwitch = setupLayer().getByRole('switch', { name: 'Cortina entre os turnos' })
   if ((curtainSwitch.getAttribute('aria-checked') === 'true') !== curtain) fireEvent.click(curtainSwitch)
+  fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
   fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
   fireEvent.click(setupLayer().getByRole('radio', { name: white }))
   fireEvent.click(setupLayer().getByRole('button', { name: 'Pronto' }))
@@ -282,6 +284,12 @@ describe('Two friends on one device', () => {
     expect(mentorParts()).toEqual(NO_MENTOR)
     // The curtain is on by default.
     expect(setupLayer().getByRole('switch', { name: 'Cortina entre os turnos' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
+    // Both looked at that step: handing the device to White before any choice shows.
+    const whiteHandover = setupLayer().getByRole('heading', { name: 'Passe o aparelho para as Brancas' })
+    expect(document.activeElement).toBe(whiteHandover)
+    expect(document.querySelector('.mentor-settings')).toBeNull()
+    expect(mentorParts()).toEqual(NO_MENTOR)
     fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
     fireEvent.click(setupLayer().getByRole('radio', { name: 'Mentor completo' }))
     fireEvent.click(setupLayer().getByRole('button', { name: 'Pronto' }))
@@ -381,6 +389,93 @@ describe('Two friends on one device', () => {
     expect(mentorParts()).toEqual(NO_MENTOR)
   })
 
+  it.each([
+    ['phone', false],
+    ['desktop', true],
+  ])('says "Só você vê" only with the curtain: without it, the help shows in front of both (%s)', async (_layout, wide) => {
+    useLayout(wide)
+    const NO_CURTAIN = 'Sem a cortina, os dois veem a ajuda de quem está na vez.'
+    /** What the viewer's mentor shows: the card on a desktop, the sheet (opened, then closed) on a phone. */
+    async function mentorText(): Promise<string> {
+      if (wide) return visibleText(document.querySelector('.mentor-card'))
+      fireEvent.click(screen.getByRole('button', { name: 'Mentor' }))
+      await flush()
+      const text = visibleText(screen.getByRole('dialog', { name: 'Seu mentor' }))
+      fireEvent.keyDown(document, { key: 'Escape' })
+      await flush(400)
+      return text
+    }
+    /**
+     * "Seu mentor", the viewer's own settings (the side column's button on a desktop, the Menu's
+     * on a phone): its name and text, opened, then closed.
+     */
+    async function settingsSheet(): Promise<{ name: string; text: string }> {
+      if (wide) {
+        fireEvent.click(screen.getByRole('button', { name: 'Seu mentor' }))
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Seu mentor' }))
+      }
+      await flush()
+      const settings = screen.getByRole('dialog', { name: /^Seu mentor/ })
+      const name = visibleText(document.getElementById(settings.getAttribute('aria-labelledby')!)).trim()
+      const text = visibleText(settings)
+      fireEvent.keyDown(document, { key: 'Escape' })
+      await flush(400)
+      return { name, text }
+    }
+
+    // With the curtain: White's help, once White lifted it, is White's alone, and says so.
+    render(<GameScreen config={FRIENDS} />)
+    privateSetup({ curtain: true, white: 'Mentor completo', black: 'Mentor completo' })
+    await flush()
+    await liftCurtain('Vez das Brancas')
+    expect(await mentorText()).toContain('Só você vê')
+    // White's own settings too.
+    const privateSettings = await settingsSheet()
+    expect(privateSettings.name).toBe('Seu mentor (só você vê)')
+    expect(privateSettings.text).toContain('Ninguém mais vê suas escolhas.')
+    expect(privateSettings.text).not.toContain(NO_CURTAIN)
+
+    // Without it: the shared step says what that means as soon as the switch is off...
+    cleanup()
+    render(<GameScreen config={FRIENDS} />)
+    fireEvent.click(setupLayer().getByRole('switch', { name: 'Cortina entre os turnos' }))
+    expect(setupLayer().getByText(/Sem a cortina, os dois veem a ajuda de quem está na vez\./)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Ninguém fica sabendo')
+    // ...and so does each private step, instead of promising privacy.
+    const layerText = () => document.querySelector('.game-setup-layer')?.textContent ?? ''
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
+    expect(setupLayer().getByText(NO_CURTAIN)).toBeTruthy()
+    expect(setupLayer().queryByText('Ninguém mais vê suas escolhas.')).toBeNull()
+    expect(layerText()).not.toMatch(/só você vê/i)
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Pronto' }))
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
+    expect(setupLayer().getByText(NO_CURTAIN)).toBeTruthy()
+    expect(layerText()).not.toMatch(/só você vê/i)
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Começar a partida' }))
+    await flush()
+
+    // White's help shows at once, in front of both: nothing says "Só você vê" (card, bubble, sheet).
+    expect(screen.queryByRole('button', { name: 'Vez das Brancas' })).toBeNull()
+    expect(document.querySelector(wide ? '.mentor-card' : '.mentor-peek-anchor')).not.toBeNull()
+    expect(document.body.textContent).not.toMatch(/só você vê/i)
+    expect(await mentorText()).not.toMatch(/só você vê/i)
+    // Nor White's own settings, which both see too.
+    const sharedSettings = await settingsSheet()
+    expect(sharedSettings.name).toBe('Seu mentor')
+    expect(sharedSettings.text).not.toMatch(/só você vê/i)
+    expect(sharedSettings.text).not.toContain('Ninguém mais vê suas escolhas.')
+    expect(sharedSettings.text).toContain(NO_CURTAIN)
+    // Black's turn: the same.
+    await move('e2', 'e4')
+    await flush(10)
+    expect(document.querySelector(wide ? '.mentor-card' : '.mentor-peek-anchor')).not.toBeNull()
+    expect(await mentorText()).not.toMatch(/só você vê/i)
+    expect(document.body.textContent).not.toMatch(/só você vê/i)
+  })
+
   it("no sound tells anyone about the other player's help: the warning is silent", async () => {
     const played = recordSounds()
     render(<GameScreen config={FRIENDS} />)
@@ -472,6 +567,8 @@ describe('Two friends on one device', () => {
         .filter((radio) => radio.checked)
         .map((radio) => visibleText(document.getElementById(radio.getAttribute('aria-labelledby')!)))
     expect(setupLayer().getByRole('switch', { name: 'Cortina entre os turnos' }).getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
+    expect(setupLayer().getByRole('heading', { name: 'Passe o aparelho para as Brancas' })).toBeTruthy()
     fireEvent.click(setupLayer().getByRole('button', { name: 'Continuar' }))
     expect(setupLayer().getByRole('heading', { name: /Brancas, escolha seu mentor/ })).toBeTruthy()
     expect(checked()).toEqual(['Mentor completo'])
@@ -755,6 +852,32 @@ describe('Against the computer', () => {
     expect(screen.getByRole('button', { name: 'Seu mentor' })).toBeTruthy()
   })
 
+  it.each([
+    ['phone', false],
+    ['desktop', true],
+  ])('says "Só você vê" as always: the help is the human’s alone (%s)', async (_layout, wide) => {
+    useLayout(wide)
+    render(<GameScreen config={CALMO_WHITE} initialMoves={['e4', 'd5']} />)
+    await flush(10)
+    if (wide) {
+      expect(visibleText(document.querySelector('.mentor-card-sub'))).toContain('Só você vê')
+      fireEvent.click(screen.getByRole('button', { name: 'Seu mentor' }))
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: 'Mentor' }))
+      await flush()
+      expect(within(screen.getByRole('dialog', { name: 'Seu mentor' })).getByText('Só você vê')).toBeTruthy()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      await flush(400)
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Seu mentor' }))
+    }
+    await flush()
+    // The settings too: the choices are the human's alone.
+    const settings = screen.getByRole('dialog', { name: 'Seu mentor (só você vê)' })
+    expect(within(settings).getByText('Ninguém mais vê suas escolhas.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Sem a cortina')
+  })
+
   it('"Seu mentor" changes the help at once, and only the help', async () => {
     render(<GameScreen config={CALMO_WHITE} initialMoves={['e4', 'd5']} />)
     await flush(10)
@@ -857,5 +980,73 @@ describe('Against the computer', () => {
     fireEvent.click(within(summary).getByRole('button', { name: 'Fechar' }))
     await flush(400)
     expect(document.activeElement).toBe(within(over).getByRole('button', { name: 'Ver meu resumo' }))
+  })
+})
+
+// ---------------------------------------------------------------- an analysis that fails
+
+describe('When the analysis cannot be prepared, on a phone', () => {
+  /** What the mentor's bubble shows now ('' when nothing). */
+  const bubble = () => visibleText(document.querySelector('.mentor-peek-anchor')).trim()
+
+  /** The bar's "Dica", and the line screen readers hear with it (null when none). */
+  function hint() {
+    const button = buttonsNamed('Dica')[0] as HTMLButtonElement | undefined
+    const id = button?.getAttribute('aria-describedby')
+    return { button, reason: id ? (document.getElementById(id)?.textContent ?? null) : null }
+  }
+
+  /** The analysis engine fails (a Worker that crashed), and every new try fails to load too. */
+  function breakAnalysis() {
+    const engine = fakes.latest('analysis')!
+    engine.autoLoad = false
+    act(() => engine.failLoading())
+  }
+
+  it('the bubble says so, like the desktop card, and "Dica" tells screen readers why it waits', async () => {
+    saveSettings('solo', PRESETS.discreet)
+    render(<GameScreen config={CALMO_WHITE} />)
+    await flush(10)
+    expect(bubble()).toBe('')
+    expect(hint().button?.disabled).toBe(false)
+    expect(hint().reason).toBeNull()
+
+    breakAnalysis()
+    await flush()
+    expect(bubble()).toBe(STATUS_ERROR)
+    expect(hint().button?.disabled).toBe(true)
+    expect(hint().reason).toBe(STATUS_ERROR)
+    // As it says, the game goes on.
+    await move('e2', 'e4')
+    expect(pieceOn('e4')).toBe('wp')
+  })
+
+  it("between friends, only the player on turn whose own help needs it hears of it", async () => {
+    // White's help needs no engine (the radar is chess.js only); Black's "Dica" needs it.
+    saveSettings('local-w', { ...PRESETS.off, radar: true })
+    saveSettings('local-b', PRESETS.discreet)
+    render(<GameScreen config={FRIENDS} privateSetupDone={{ curtain: false }} />)
+    await flush(10)
+    breakAnalysis()
+    await flush()
+    // White's turn: White's mentor is there, and nothing of the failure, not even hidden.
+    expect(document.querySelector('.mentor-peek-anchor')).not.toBeNull()
+    expect(bubble()).toBe('')
+    expect(buttonsNamed('Dica')).toHaveLength(0)
+    expect(document.body.textContent).not.toContain(STATUS_ERROR)
+
+    // Black's turn: Black's own mentor tries again, then says it could not.
+    await move('e2', 'e4')
+    expect(bubble()).toBe('Preparando o mentor…')
+    act(() => fakes.latest('analysis')!.failLoading())
+    await flush()
+    expect(bubble()).toBe(STATUS_ERROR)
+    expect(hint().button?.disabled).toBe(true)
+    expect(hint().reason).toBe(STATUS_ERROR)
+
+    // White's turn again: gone at once.
+    await move('e7', 'e5')
+    expect(bubble()).toBe('')
+    expect(document.body.textContent).not.toContain(STATUS_ERROR)
   })
 })

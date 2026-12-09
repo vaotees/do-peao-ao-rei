@@ -9,7 +9,7 @@
   --setup-surface-hover: color-mix(in srgb, var(--color-text) 8%, transparent);
   --setup-selected-surface: color-mix(in srgb, var(--color-accent) 14%, transparent);
   --setup-selected-border: var(--color-accent);
-  --setup-lift-shadow: 0 10px 28px -14px var(--glow-hint);
+  --setup-lift-shadow: var(--shadow-lift-xs) var(--glow-hint);
 
   /* The cards adapt to the room the host gives them (a dialog today, a full screen later). */
   container: opponent-setup / inline-size;
@@ -78,7 +78,7 @@
   border-color: var(--setup-selected-border);
   background: var(--setup-selected-surface);
   box-shadow:
-    inset 0 0 0 1px var(--setup-selected-border),
+    inset var(--shadow-ring) var(--setup-selected-border),
     var(--setup-lift-shadow);
 }
 

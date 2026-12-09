@@ -3,7 +3,8 @@
   --emblem-glow: var(--glow-gold);
   --emblem-king: 68px;
   --emblem-shadow:
-    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 56px -10px var(--emblem-glow);
+    var(--shadow-ring) color-mix(in srgb, var(--emblem-glow) 55%, transparent),
+    var(--shadow-glow-emblem-lg) var(--emblem-glow);
 
   position: relative;
   display: flex;
@@ -26,7 +27,8 @@
   --emblem-glow: var(--glow-hint);
   /* Re-declared so it picks up this variant's glow. */
   --emblem-shadow:
-    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 56px -10px var(--emblem-glow);
+    var(--shadow-ring) color-mix(in srgb, var(--emblem-glow) 55%, transparent),
+    var(--shadow-glow-emblem-lg) var(--emblem-glow);
   --emblem-king: 54px;
 }
 
@@ -36,7 +38,8 @@
   --emblem-glow: var(--glow-pending);
   /* Re-declared so it picks up this variant's glow. */
   --emblem-shadow:
-    0 0 0 1px color-mix(in srgb, var(--emblem-glow) 55%, transparent), 0 0 40px -14px var(--emblem-glow);
+    var(--shadow-ring) color-mix(in srgb, var(--emblem-glow) 55%, transparent),
+    var(--shadow-glow-emblem-xs) var(--emblem-glow);
   --emblem-king: 62px;
   animation: none;
 }

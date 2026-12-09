@@ -40,7 +40,7 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   --game-thermo-gap: var(--space-1);
   /* Never smaller than this (30px squares), even if a tiny window has to scroll a little. */
   --game-board-min: 240px;
-  --game-alert-glow: 0 0 10px var(--glow-danger);
+  --game-alert-glow: var(--shadow-glow-md) var(--glow-danger);
 
   position: relative;
   flex: 1;
@@ -112,7 +112,7 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-bg-raised) 94%, transparent);
   box-shadow:
-    0 0 18px -6px var(--glow-warning),
+    var(--shadow-glow-card-sm) var(--glow-warning),
     var(--shadow-md);
   color: var(--color-text);
   font-family: var(--font-display);
@@ -149,7 +149,7 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-bg-raised) 94%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-lg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
@@ -188,6 +188,27 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
     opacity: 0;
     transform: translate(-50%, calc(-50% + var(--space-2)));
   }
+}
+
+/* "A partida atual vai terminar.": with moves on the board, under each "Jogar com um amigo" (the
+   slow notice above, the error dialog), in the attention tone of the same line in "Nova partida"
+   (NewGameDialog.css) and on the setup screen (PrivateMentorSetup.css). */
+.game-ends-note {
+  margin: 0;
+  color: var(--color-warning-text);
+  font-weight: var(--weight-medium);
+  text-wrap: balance;
+}
+
+/* In the slow notice: the size of its other lines. */
+.game-notice .game-ends-note {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+/* In the error dialog's bar of buttons: a line of its own, under them. */
+.dialog-actions > .game-ends-note {
+  flex: 1 0 100%;
 }
 
 /* A slow breathing light under the board: the board is alive. */
@@ -275,7 +296,7 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-md);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
@@ -516,7 +537,7 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-glass-edge),
     var(--shadow-md);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
