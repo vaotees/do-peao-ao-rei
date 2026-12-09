@@ -33,6 +33,8 @@ export const STOCKFISH_JS_VERSION = '19.0.1'
 export const STOCKFISH_VERSION = '19'
 
 const ABOUT_LINKS = {
+  // This game's own code (public; its license is not chosen yet, so the page names none).
+  code: 'https://github.com/vaotees/do-peao-ao-rei',
   stockfish: 'https://stockfishchess.org',
   // The source code of the very releases that ship with the app, at their tags on GitHub.
   stockfishSource: `https://github.com/official-stockfish/Stockfish/tree/sf_${STOCKFISH_VERSION}`,
@@ -85,6 +87,9 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
             Do Peão ao Rei é um jogo de xadrez para a web, feito para quem não sabe jogar, mas quer aprender. Você joga
             contra o computador ou contra um amigo no mesmo aparelho. Se quiser ajuda, liga o mentor, que ensina
             enquanto você joga: a cada lance, ele mostra o caminho em português simples, antes do erro e não só depois.
+          </p>
+          <p>
+            O código deste jogo está no <ExternalLink href={ABOUT_LINKS.code}>GitHub</ExternalLink>.
           </p>
         </section>
 

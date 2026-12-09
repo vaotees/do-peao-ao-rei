@@ -23,3 +23,6 @@ public/stockfish/
 
 # Páginas de teste visual dos agentes (não vão para o Git)
 dev/
+
+# Configuração local do Claude Code (não vai para o Git)
+.claude/

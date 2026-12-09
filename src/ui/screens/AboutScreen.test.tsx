@@ -51,10 +51,13 @@ describe('AboutScreen', () => {
           'depois.',
       ),
     ).toBeTruthy()
-    // No company, author or repository link: the only links are the credits' and the notice's.
+    // No company and no author: the section's only link is the game's own code.
     expect(document.body.textContent).not.toMatch(/Urbiverso|Xadrezverso|projeto da/i)
     const section = screen.getByRole('heading', { level: 2, name: 'O que é' }).closest('section')!
-    expect(within(section).queryAllByRole('link')).toHaveLength(0)
+    expect(within(section).getByText(/O código deste jogo está no/).textContent).toBe(
+      'O código deste jogo está no GitHub (abre em outra aba).',
+    )
+    expect(hrefs(section)).toEqual(['https://github.com/vaotees/do-peao-ao-rei'])
     // Between friends the help is hidden from the other only with the curtain, in the game's own
     // words: no promise that holds only with it.
     expect(
