@@ -1,5 +1,5 @@
 /*
- * Xadrezverso pieces. Ivory pieces with a dark outline, graphite pieces with a light outline,
+ * Chess pieces: ivory pieces with a dark outline, ebony pieces with a light outline,
  * a subtle inner shade (one light source, top left) and a soft drop shadow.
  * Local aliases (override them to recolor a glyph, e.g. a ghost piece):
  *   --piece-glyph-fill, --piece-glyph-shade, --piece-glyph-stroke.

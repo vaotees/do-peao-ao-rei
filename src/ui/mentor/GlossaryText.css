@@ -1,6 +1,6 @@
 /* Glossary terms inside mentor text, their chips and their bubble (see GlossaryText.tsx). */
 
-/* The word reads as part of the sentence; a dotted azul underline says "there is more here". */
+/* The word reads as part of the sentence; a dotted underline in the accent color says "there is more here". */
 .glossary-term {
   margin: 0;
   padding: 0;
@@ -66,6 +66,8 @@
 
 .glossary-term--chip:hover,
 .glossary-term--chip[aria-expanded='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 

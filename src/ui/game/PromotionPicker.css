@@ -45,9 +45,9 @@
   transform: translateY(0) scale(0.97);
 }
 
-/* The first choice (the Queen) gets a soft azul wash. */
+/* The first choice (the Queen) gets a soft wash in the guide color. */
 .promotion-choice:first-child {
-  background: color-mix(in srgb, var(--color-aurora-cyan) 12%, transparent);
+  background: color-mix(in srgb, var(--color-guide) 12%, transparent);
 }
 
 .promotion-glyph {

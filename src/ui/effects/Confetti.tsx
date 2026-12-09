@@ -1,5 +1,5 @@
 /**
- * Confetti for the winner's celebration: one burst in the brand colors, then it cleans itself up.
+ * Confetti for the winner's celebration: one burst in the palette's colors, then it cleans itself up.
  *
  *   <Confetti active={celebrate} onDone={() => setCelebrate(false)} />
  *
@@ -9,7 +9,7 @@
  *   and transparent to clicks. It only exists while the burst plays (about 3 seconds), and
  *   follows the screen when the phone turns or the window is resized meanwhile.
  * - Under prefers-reduced-motion nothing is drawn at all and `onDone` is called right away.
- * - Colors come from the brand tokens (see confettiColors.ts), read when the burst starts.
+ * - Colors come from the palette tokens (see confettiColors.ts), read when the burst starts.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'

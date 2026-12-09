@@ -1,7 +1,7 @@
 /*
  * Advantage thermometer (Thermometer.tsx): ivory for White, graphite for Black (the pieces'
  * own colors, the same in both themes), a thin outline that reads on either background, a
- * faint tick in the middle and an azul light where the two shares meet.
+ * faint tick in the middle and a light in the accent color where the two shares meet.
  */
 .thermometer {
   --thermo-white: var(--piece-white-fill);
@@ -47,7 +47,7 @@
   bottom: auto;
 }
 
-/* Where the shares meet: a thin line of the mentor's azul light. */
+/* Where the shares meet: a thin line in the accent color. */
 .thermometer-white::after {
   content: '';
   position: absolute;

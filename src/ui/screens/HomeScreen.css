@@ -72,7 +72,7 @@
   text-wrap: balance;
 }
 
-/* The brand's orange accent, like the numbers in its "01 · A virada" labels. */
+/* The gold highlight, like the numbers of the small labels. */
 .home-title-dot {
   color: var(--color-highlight);
 }

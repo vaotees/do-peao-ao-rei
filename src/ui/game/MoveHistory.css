@@ -167,9 +167,10 @@
   white-space: nowrap;
 }
 
+/* A light tint (10%), so the list's inner focus ring still reads where it crosses this cell. */
 .history-table tbody tr > .history-move.is-latest {
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   box-shadow: var(--history-latest-ring);
 }
 

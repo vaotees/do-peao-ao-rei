@@ -24,7 +24,7 @@ function seeded(seed: number): () => number {
 
 const WIDTH = 375
 const HEIGHT = 812
-const COLORS = ['#2AA9E0', '#13A98D', '#F7A111', '#9A2B79']
+const COLORS = ['#F0C868', '#ECE1CC', '#83D89B', '#A3405A']
 
 function burst(count = 140, seed = 7): ConfettiParticle[] {
   return createBurst({ width: WIDTH, height: HEIGHT, count, colors: COLORS, random: seeded(seed) })

@@ -1,6 +1,6 @@
 /**
  * Hot-seat handover curtain: "Vez das Pretas — toque para continuar". A full-screen, fully
- * opaque cover (z-index --z-curtain; soft nebula lights, no see-through) so nothing of the board
+ * opaque cover (z-index --z-curtain; soft ambient lights, no see-through) so nothing of the board
  * or of anyone's help can be read behind it; the page behind is inert. Focus moves onto it and screen readers hear
  * "Vez das Pretas". A click, a tap, Enter or Space anywhere lifts it; Esc does not (the cover
  * protects privacy, so only a deliberate gesture lifts it).

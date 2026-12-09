@@ -166,7 +166,7 @@
   font-weight: var(--weight-bold);
 }
 
-/* The golden tip: an orange label (the brand's highlight) over a warm glass. */
+/* The golden tip: a gold label (the highlight color) over a warm glass. */
 .guide-card-tip {
   display: grid;
   gap: var(--space-1);

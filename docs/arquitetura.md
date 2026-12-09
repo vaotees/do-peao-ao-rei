@@ -138,11 +138,10 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 - A digitação das mensagens do mentor é do cartão de conversa das telas largas, como na
   especificação. No celular, o balão e a folha do mentor mostram a mensagem inteira de uma vez.
   Enquanto o cartão digita, o leitor de tela já recebe a frase inteira.
-- O contorno de foco do teclado (`--color-focus`) é o azul da marca mais claro no tema Noite e
-  mais escuro no Claro, por contraste. No Claro, o azul da marca (#2AA9E0) teria só 2,5:1 contra
-  o fundo, abaixo dos 3:1 que o WCAG AA pede para contornos e outros elementos de interface; o
-  tom escuro (#007FAD) tem 4,2:1. No Noite, o tom claro (#64CBFE) tem 11,3:1 (o azul da marca,
-  7,7:1).
+- O contorno de foco do teclado (`--color-focus`) muda com o tema, por contraste. No Noite, é a
+  cor-guia lilás (#9388C5), com 5,7:1 contra o fundo; no Claro, a tinta violeta (#574575), com
+  7,3:1. Os dois passam dos 3:1 que o WCAG AA pede para contornos e outros elementos de
+  interface.
 - Cada tela tem um único `h1`, que recebe o foco ao chegar. As casas do tabuleiro têm
   `aria-label` ("e4, Cavalo branco") e o tabuleiro funciona com setas e Enter.
 

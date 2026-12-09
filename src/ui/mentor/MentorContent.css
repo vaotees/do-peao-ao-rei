@@ -13,7 +13,7 @@
   width: var(--mentor-orb-size);
   height: var(--mentor-orb-size);
   border-radius: var(--radius-pill);
-  /* Dark ink on every tone color: 6:1 or more. */
+  /* Dark ink on every tone color: 3.4:1 on red, 5.9:1 or more on the others (a glyph needs 3:1). */
   color: var(--color-on-primary);
   background: radial-gradient(
     circle at 34% 28%,

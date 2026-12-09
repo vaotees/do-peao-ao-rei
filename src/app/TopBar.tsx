@@ -5,7 +5,6 @@
  */
 import { useSoundToggle } from '../audio/useSoundPreference'
 import { IconButton } from '../ui/components/IconButton'
-import { PieceGlyph } from '../ui/pieces/PieceGlyph'
 import { usePreferences } from './preferences'
 import { hrefFor } from './router'
 import { withViewTransition } from './viewTransition'
@@ -19,7 +18,7 @@ export function TopBar() {
     <header className="topbar">
       <a className="topbar-brand" href={hrefFor('home')}>
         <span className="topbar-mark" aria-hidden="true">
-          <PieceGlyph type="n" color="w" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={34} height={34} />
         </span>
         <span className="topbar-wordmark">Do Peão ao Rei</span>
       </a>

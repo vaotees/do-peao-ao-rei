@@ -220,8 +220,8 @@ body:has(.game-screen[hidden]):not(:has(.guide-screen)) .glossary-bubble {
   border-radius: var(--radius-xl);
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--color-aurora-violet) 55%, transparent),
-    color-mix(in srgb, var(--color-aurora-cyan) 28%, transparent) 70%,
+    color-mix(in srgb, var(--color-ambient-1) 70%, transparent),
+    color-mix(in srgb, var(--color-ambient-3) 35%, transparent) 70%,
     transparent
   );
   filter: blur(36px);

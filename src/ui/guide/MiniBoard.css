@@ -1,6 +1,6 @@
 /*
  * Mini-board of "Como as peças andam": a window of the board (5 x 5 or 7 x 7) in the same
- * materials as the game board. Reachable squares get a light: a soft azul glow and a dot with
+ * materials as the game board. Reachable squares get a light: a soft glow in the guide color and a dot with
  * 3:1 or more against its square (a ring around the piece on a capture).
  */
 
@@ -57,7 +57,7 @@
 /* The piece's own square: the selection tint of the game board. */
 .mini-origin {
   background: var(--color-square-selected);
-  box-shadow: inset 0 0 0 var(--mini-stroke) color-mix(in srgb, var(--color-aurora-cyan) 70%, transparent);
+  box-shadow: inset 0 0 0 var(--mini-stroke) color-mix(in srgb, var(--color-guide) 70%, transparent);
 }
 
 /* ---------- Lights on the reachable squares ---------- */

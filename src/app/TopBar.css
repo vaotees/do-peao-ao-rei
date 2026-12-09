@@ -28,17 +28,13 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  padding: 4px;
-  border: 1.5px solid transparent;
-  border-radius: var(--radius-md);
-  /* The app's mark: ringed with the logo's four colors, like the favicon. */
-  background:
-    linear-gradient(var(--color-bg-raised), var(--color-bg-raised)) padding-box,
-    var(--gradient-brand) border-box;
+  /* The app's symbol (the favicon), alone: no ring around it. */
+  border-radius: var(--radius-sm);
   box-shadow: var(--topbar-mark-glow);
 }
 
-.topbar-mark > svg {
+.topbar-mark > img {
+  display: block;
   width: 100%;
   height: 100%;
 }
@@ -49,8 +45,17 @@
   font-weight: var(--weight-bold);
   font-stretch: var(--stretch-display);
   letter-spacing: 0;
-  /* Solid, like the Urbiverso wordmark. */
+  /* Solid text color. */
   color: var(--color-text);
+  white-space: nowrap;
+}
+
+/* The narrowest phones (320 px): a step smaller, so the name stays on one line beside the two
+   buttons. */
+@media (max-width: 359px) {
+  .topbar-wordmark {
+    font-size: var(--text-lg);
+  }
 }
 
 .topbar-actions {

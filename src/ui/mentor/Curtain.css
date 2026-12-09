@@ -1,7 +1,7 @@
 /*
  * Hot-seat curtain (Curtain.tsx). It is a ModalLayer panel: its layer is lifted to
  * --z-curtain, above every dialog and sheet, and the panel covers the whole screen with the
- * brand's night sky (soft, blurry nebula lights).
+ * app's night background (soft, blurry ambient lights).
  * The cover is fully OPAQUE on purpose: a translucent cover plus backdrop-filter still let the
  * previous player's help be read wherever the blur is missing (unsupported, "reduce
  * transparency", or a rendering glitch at the screen edge). Privacy must not depend on it.
@@ -22,8 +22,8 @@
   max-height: none;
   overflow: hidden;
   background:
-    radial-gradient(60vmax 42vmax at 50% 18%, color-mix(in srgb, var(--color-nebula-1) 42%, transparent), transparent 70%),
-    radial-gradient(48vmax 34vmax at 82% 92%, color-mix(in srgb, var(--color-nebula-3) 26%, transparent), transparent 70%),
+    radial-gradient(60vmax 42vmax at 50% 18%, color-mix(in srgb, var(--color-ambient-1) 42%, transparent), transparent 70%),
+    radial-gradient(48vmax 34vmax at 82% 92%, color-mix(in srgb, var(--color-ambient-3) 26%, transparent), transparent 70%),
     var(--color-bg);
   animation: curtain-in var(--dur-medium) var(--ease-out) both;
 }

@@ -37,7 +37,7 @@
   padding-inline-end: var(--space-3);
 }
 
-/* Whose turn: a soft halo around the chip and a slowly turning aurora ring on the avatar. */
+/* Whose turn: a soft halo around the chip and a slowly turning ring in the guide color on the avatar. */
 .player-chip.is-turn {
   border-color: color-mix(in srgb, var(--chip-glow) 55%, var(--glass-border));
   box-shadow: var(--chip-shadow-lit);
@@ -69,9 +69,9 @@
   border-radius: var(--radius-pill);
   background: conic-gradient(
     from 0deg,
-    var(--color-aurora-cyan),
-    color-mix(in srgb, var(--color-aurora-cyan) 35%, transparent),
-    var(--color-aurora-cyan)
+    var(--color-guide),
+    color-mix(in srgb, var(--color-guide) 35%, transparent),
+    var(--color-guide)
   );
   opacity: 0;
   transition: opacity var(--dur-medium) var(--ease-out);
@@ -113,7 +113,7 @@
 
 .player-avatar--w .player-avatar-ring {
   stroke: var(--piece-white-stroke);
-  stroke-opacity: 0.25;
+  stroke-opacity: 1;
 }
 
 .player-avatar--b .player-avatar-disc {
@@ -127,7 +127,7 @@
 
 .player-avatar--b .player-avatar-ring {
   stroke: var(--piece-black-stroke);
-  stroke-opacity: 0.3;
+  stroke-opacity: 1;
 }
 
 /* ---- Name, turn dot, badges ---- */
@@ -175,7 +175,7 @@
   color: var(--color-accent);
 }
 
-/* "45%": a number label, in the brand's mono (its leading space is kept, as the gap). */
+/* "45%": a number label, in the mono font (its leading space is kept, as the gap). */
 .player-chip-activity-detail {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -256,12 +256,17 @@
   min-width: 0;
 }
 
+/* The captured pieces sit on a small walnut tray (the same in both themes), so the dark pieces
+   never vanish into the night glass. */
 .player-chip-captured {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   min-width: 0;
   overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-square-dark) 90%, var(--color-square-light));
 }
 
 /* Many captures: pack the pieces closer so they still fit. */
@@ -299,7 +304,7 @@
 
 .player-chip-count {
   margin-inline-start: -2px;
-  color: var(--color-text-muted);
+  color: var(--color-coord-on-dark);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
@@ -323,7 +328,7 @@
   }
 }
 
-/* A number label, in the brand's mono and highlight color. */
+/* A number label, in the mono font and the gold highlight color. */
 .player-chip-advantage {
   flex: none;
   font-family: var(--font-mono);

@@ -70,8 +70,8 @@ describe('Confetti', () => {
   it('fires one burst on a full-screen canvas, hidden from assistive tech, then cleans up', () => {
     mockReducedMotion(false)
     const { draws } = mockCanvas()
-    // The colors come from the brand tokens (tokens.css is not loaded in tests).
-    for (const token of CONFETTI_COLOR_TOKENS) document.documentElement.style.setProperty(token, 'rgb(42, 169, 224)')
+    // The colors come from the palette tokens (tokens.css is not loaded in tests).
+    for (const token of CONFETTI_COLOR_TOKENS) document.documentElement.style.setProperty(token, 'rgb(240, 200, 104)')
     const onDone = vi.fn()
     render(<Confetti active onDone={onDone} />)
 
@@ -123,7 +123,7 @@ describe('Confetti', () => {
   it('follows the screen when the phone turns or the window is resized mid-burst', () => {
     mockReducedMotion(false)
     const { draws } = mockCanvas()
-    for (const token of CONFETTI_COLOR_TOKENS) document.documentElement.style.setProperty(token, 'rgb(42, 169, 224)')
+    for (const token of CONFETTI_COLOR_TOKENS) document.documentElement.style.setProperty(token, 'rgb(240, 200, 104)')
     vi.stubGlobal('devicePixelRatio', 2)
     vi.stubGlobal('innerWidth', 375)
     vi.stubGlobal('innerHeight', 812)

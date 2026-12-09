@@ -6,7 +6,7 @@
  *   .hero3d             camera (perspective)
  *   .hero3d-scene       the tilt, plus the resting angle (--hero-angle)
  *   .hero3d-turntable   spins around the board's center (animation)
- *     .hero3d-floor     the board's shadow and the logo's glow ring, below the board
+ *     .hero3d-floor     the board's shadow and a brass glow ring, below the board
  *     .hero3d-side      the slab's four edges
  *     .hero3d-board     the top face: bezel, squares and the pieces' contact shadows
  *     .hero3d-piece     a point at the square's center
@@ -32,11 +32,12 @@
   --hero-piece: calc(var(--hero-square) * 1.32);
   --hero-floor-drop: calc(var(--hero-size) * -0.1);
 
-  /* Materials (Noite): a nebula slab with an azul rim light, floating over the logo's glow. */
-  --hero-frame: color-mix(in srgb, var(--color-brand-nebulosa) 62%, var(--color-bg-raised));
-  --hero-side-top: color-mix(in srgb, var(--color-brand-nebulosa) 74%, var(--color-bg-raised));
+  /* Materials (Noite): a deep walnut slab with a soft rim light in the guide color, floating over
+     a brass glow. */
+  --hero-frame: color-mix(in srgb, var(--color-wood-deep) 62%, var(--color-bg-raised));
+  --hero-side-top: color-mix(in srgb, var(--color-wood-deep) 74%, var(--color-bg-raised));
   --hero-side-bottom: var(--color-bg-raised);
-  --hero-rim: color-mix(in srgb, var(--color-aurora-cyan) 45%, transparent);
+  --hero-rim: color-mix(in srgb, var(--color-guide) 45%, transparent);
   --hero-contact: color-mix(in srgb, var(--color-on-primary) 52%, transparent);
   --hero-shadow: color-mix(in srgb, var(--color-on-primary) 88%, transparent);
   --hero-glow-opacity: 1;
@@ -81,7 +82,7 @@
   animation: hero3d-spin var(--hero-turn) linear infinite;
 }
 
-/* ---------- Floor: the board's soft shadow and the logo's glow ring (a special moment) ---------- */
+/* ---------- Floor: the board's soft shadow and a brass glow ring (a special moment) ---------- */
 
 .hero3d-floor {
   position: absolute;
@@ -96,13 +97,13 @@
   );
 }
 
-/* The ring turns with the board, so the logo's colors slowly travel around it. */
+/* The ring turns with the board, so the brass light slowly travels around it. */
 .hero3d-floor::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--gradient-brand);
+  background: var(--gradient-brass);
   opacity: var(--hero-glow-opacity);
   /* Fades out well inside the box (the near edge must never be cut by it). */
   -webkit-mask: radial-gradient(
@@ -260,12 +261,12 @@
 /* ---------- Claro ---------- */
 
 [data-theme='light'] .hero3d {
-  --hero-frame: color-mix(in srgb, var(--color-brand-nebulosa) 10%, var(--color-bg-raised));
-  --hero-side-top: color-mix(in srgb, var(--color-brand-nebulosa) 22%, var(--color-bg-raised));
-  --hero-side-bottom: color-mix(in srgb, var(--color-brand-nebulosa) 40%, var(--color-bg-raised));
-  --hero-rim: color-mix(in srgb, var(--color-brand-nebulosa) 16%, transparent);
-  --hero-contact: color-mix(in srgb, var(--color-brand-nebulosa) 45%, transparent);
-  --hero-shadow: color-mix(in srgb, var(--color-brand-nebulosa) 42%, transparent);
+  --hero-frame: color-mix(in srgb, var(--color-wood-deep) 10%, var(--color-bg-raised));
+  --hero-side-top: color-mix(in srgb, var(--color-wood-deep) 22%, var(--color-bg-raised));
+  --hero-side-bottom: color-mix(in srgb, var(--color-wood-deep) 40%, var(--color-bg-raised));
+  --hero-rim: color-mix(in srgb, var(--color-wood-deep) 16%, transparent);
+  --hero-contact: color-mix(in srgb, var(--color-wood-deep) 45%, transparent);
+  --hero-shadow: color-mix(in srgb, var(--color-wood-deep) 42%, transparent);
   --hero-glow-opacity: 0.7;
 }
 

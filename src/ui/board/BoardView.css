@@ -35,13 +35,13 @@
   /* Frame. */
   --board-frame-bg: var(--glass-bg-strong);
   --board-aura: var(--shadow-ring) var(--color-board-frame),
-    var(--shadow-board-aura) color-mix(in srgb, var(--color-aurora-violet) 45%, transparent);
+    var(--shadow-board-aura) color-mix(in srgb, var(--color-wood-deep) 60%, transparent);
   --board-rim: linear-gradient(
     140deg,
-    color-mix(in srgb, var(--color-aurora-cyan) 70%, transparent),
+    color-mix(in srgb, var(--color-square-light) 40%, transparent),
     transparent 34%,
     transparent 64%,
-    color-mix(in srgb, var(--color-aurora-violet) 75%, transparent)
+    color-mix(in srgb, var(--color-wood-deep) 80%, transparent)
   );
 
   /* Squares. */
@@ -53,25 +53,24 @@
     color-mix(in srgb, var(--board-ink) 9%, transparent) 100%
   );
   /* Selected square: a ring that contrasts with its own square (3:1 or more on both colors). */
-  --board-selected-ring-on-light: color-mix(in srgb, var(--color-aurora-cyan) 50%, var(--board-ink));
+  --board-selected-ring-on-light: color-mix(in srgb, var(--color-guide) 50%, var(--board-ink));
   --board-selected-ring-on-dark: var(--color-square-light);
-  --board-drop-ring: color-mix(in srgb, var(--color-focus) 80%, transparent);
   --board-lift-shadow: drop-shadow(var(--shadow-board-lift) color-mix(in srgb, var(--board-ink) 42%, transparent));
   /* Last move: besides the tint, a thin inner ring that contrasts with the tinted square
      (3:1 or more on both square colors), so it also reads without color. */
-  --board-last-ring-on-light: color-mix(in srgb, var(--color-aurora-violet) 70%, var(--color-brand-nebulosa));
+  --board-last-ring-on-light: var(--color-coord-on-light);
   --board-last-ring-on-dark: var(--color-square-light);
 
-  /* Keyboard focus: a dark ring with a light ring inside reads on both square colors (16:1 on
-     light squares, 4:1 on dark ones) and never looks like the cyan selection. */
+  /* Keyboard focus: a dark ring with a light ring inside reads on both square colors (14:1 on
+     light squares, 4.7:1 on dark ones) and never looks like the selection. */
   --board-focus-w: max(3px, 0.55cqi);
   --board-focus-ring: var(--board-ink);
   --board-focus-halo: var(--color-square-light);
 
   /* Hint arrows. */
-  --board-arrow-edge: color-mix(in srgb, var(--color-aurora-cyan) 15%, var(--board-ink));
-  --board-arrow-head: color-mix(in srgb, var(--color-aurora-cyan) 78%, var(--color-square-light));
-  --board-arrow-flow: color-mix(in srgb, var(--color-aurora-cyan) 30%, var(--color-square-light));
+  --board-arrow-edge: color-mix(in srgb, var(--color-guide) 15%, var(--board-ink));
+  --board-arrow-head: color-mix(in srgb, var(--color-guide) 50%, var(--color-square-light));
+  --board-arrow-flow: color-mix(in srgb, var(--color-guide) 30%, var(--color-square-light));
 
   position: relative;
   width: 100%;
@@ -84,7 +83,7 @@
   touch-action: manipulation;
 }
 
-/* ---------- Frame: glass bezel, aurora rim light and a soft floating shadow ---------- */
+/* ---------- Frame: glass bezel, rim light and a soft floating shadow ---------- */
 
 .board-frame {
   position: absolute;
@@ -132,7 +131,7 @@
   outline: none;
 }
 
-/* Soft light across the wood-less board: lit from the aurora, top-left. */
+/* Soft light across the board: lit from the top-left. */
 .board-grid::after {
   content: '';
   position: absolute;
@@ -253,13 +252,14 @@
   }
 }
 
-/* The dragged piece is over this square. */
+/* The dragged piece is over this square: the selected square's ring (3:1 or more on both square
+   colors), a little thicker. */
 .board-square--drop::after {
   content: '';
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--color-focus) 16%, transparent);
-  box-shadow: inset 0 0 0 calc(var(--board-stroke) * 1.4) var(--board-drop-ring);
+  box-shadow: inset 0 0 0 calc(var(--board-stroke) * 1.4) var(--board-selected-ring);
   pointer-events: none;
 }
 
@@ -493,6 +493,11 @@
   stroke-linejoin: round;
 }
 
+/* The red badge takes a light mark: its ✕ reads better in white than in dark ink. */
+.board-badge--bad .board-badge-icon {
+  stroke: var(--color-on-danger);
+}
+
 /* ---------- Radar rings: pulsing around a piece ---------- */
 
 .board-ring {
@@ -520,6 +525,9 @@
   border-style: dashed;
 }
 
+/* A full dark edge on both sides of the ring and a light ivory thread outside it: the ring stands
+   out on light and walnut squares alike, even where the board's sheen darkens the wood (danger
+   and opportunity rings share this rule). */
 .board-ring::before {
   background: radial-gradient(
     circle closest-side,
@@ -527,8 +535,9 @@
     color-mix(in srgb, var(--board-ring-color) 22%, transparent) 100%
   );
   box-shadow:
-    var(--shadow-board-ring) color-mix(in srgb, var(--board-ink) 75%, transparent),
-    inset var(--shadow-board-ring) color-mix(in srgb, var(--board-ink) 75%, transparent),
+    var(--shadow-board-ring) var(--board-ink),
+    var(--shadow-board-ring-halo) var(--color-square-light),
+    inset var(--shadow-board-ring) var(--board-ink),
     var(--shadow-board-glow-sm) color-mix(in srgb, var(--board-ring-glow) 80%, transparent),
     inset var(--shadow-board-glow-xs) color-mix(in srgb, var(--board-ring-glow) 50%, transparent);
   animation: board-pop-in var(--dur-medium) var(--ease-spring) both;
@@ -675,12 +684,12 @@
 }
 
 .board-arrow-stop--tail {
-  stop-color: var(--color-aurora-violet);
+  stop-color: var(--color-guide);
   stop-opacity: 0.35;
 }
 
 .board-arrow-stop--mid {
-  stop-color: var(--color-aurora-cyan);
+  stop-color: var(--color-guide);
   stop-opacity: 0.85;
 }
 

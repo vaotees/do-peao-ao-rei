@@ -4,7 +4,7 @@
   position: relative;
 }
 
-/* A small azul light on the icon's corner while the mentor prepares or thinks. */
+/* A small light in the accent color on the icon's corner while the mentor prepares or thinks. */
 .mentor-busy-dot {
   position: absolute;
   top: 7px;

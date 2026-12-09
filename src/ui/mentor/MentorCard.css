@@ -82,7 +82,7 @@
   font-size: var(--text-lg);
 }
 
-/* "Só você vê · pensando…": small mono caps, like the brand's labels. */
+/* "Só você vê · pensando…": small mono caps, like the app's other labels. */
 .mentor-card-sub {
   display: flex;
   flex-wrap: wrap;

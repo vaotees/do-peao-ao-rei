@@ -1,4 +1,4 @@
-/* Global base styles: reset, typography, atmosphere (aurora) and shared primitives. */
+/* Global base styles: reset, typography, atmosphere (ambient light) and shared primitives. */
 
 *,
 *::before,
@@ -86,22 +86,22 @@ svg {
   min-height: 100dvh;
 }
 
-/* ---------- Aurora: the brand's nebula sky, drifting slowly behind everything ---------- */
-.aurora {
+/* ---------- Ambient light: warm lamp lights, drifting slowly behind everything ---------- */
+.ambient {
   position: fixed;
   inset: -20vmax;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--aurora-opacity);
+  opacity: var(--ambient-opacity);
   filter: blur(60px) saturate(120%);
   background:
-    radial-gradient(42vmax 30vmax at 50% 12%, var(--color-nebula-1), transparent 70%),
-    radial-gradient(34vmax 26vmax at 84% 34%, var(--color-nebula-2), transparent 70%),
-    radial-gradient(32vmax 26vmax at 18% 88%, var(--color-nebula-3), transparent 70%);
-  animation: aurora-drift var(--dur-ambient) var(--ease-in-out) infinite alternate;
+    radial-gradient(42vmax 30vmax at 50% 12%, var(--color-ambient-1), transparent 70%),
+    radial-gradient(34vmax 26vmax at 84% 34%, var(--color-ambient-2), transparent 70%),
+    radial-gradient(32vmax 26vmax at 18% 88%, var(--color-ambient-3), transparent 70%);
+  animation: ambient-drift var(--dur-ambient) var(--ease-in-out) infinite alternate;
 }
 
-@keyframes aurora-drift {
+@keyframes ambient-drift {
   0% {
     transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1);
   }
@@ -162,7 +162,7 @@ svg {
   transform: none;
 }
 
-/* Main action: a solid button like the brand site's (light at night, dark by day), no glow.
+/* Main action: a solid gold button (light at night, dark by day), no glow.
    No gradient, so it never mixes with the mentor's colored lights. */
 .btn-primary {
   border-color: transparent;
@@ -192,7 +192,7 @@ svg {
   padding: 0;
 }
 
-/* ---------- Labels: small mono caps, like the brand's "01 · A virada" ---------- */
+/* ---------- Labels: small mono caps ---------- */
 .eyebrow {
   display: inline-flex;
   align-items: baseline;
@@ -227,7 +227,7 @@ svg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora {
+  .ambient {
     animation: none;
   }
 

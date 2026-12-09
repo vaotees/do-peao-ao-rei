@@ -1,8 +1,8 @@
 /*
- * The mentor's tones (MessageTone): the color of its light. Azul (info) by default, verde for
- * praise, laranja for warnings and coral for danger. Elements with these classes (or
+ * The mentor's tones (MessageTone): the color of its light. The guide color (info) by default,
+ * green for praise, amber for warnings and red for danger. Elements with these classes (or
  * .mentor-tone) and a data-tone attribute get --mentor-tone (lights, borders: the same in both
- * themes, so the orb's dark glyph keeps 6:1 or more), --mentor-tone-glow and --mentor-tone-text
+ * themes, so the orb's dark glyph keeps 3:1 or more), --mentor-tone-glow and --mentor-tone-text
  * (for text, per theme).
  */
 .mentor-tone,
@@ -11,8 +11,8 @@
 .mentor-peek,
 .mentor-content,
 .mentor-sheet-message {
-  /* The brand azul (the same in both themes) for lights; the theme's accent for text. */
-  --mentor-tone: var(--color-brand-azul);
+  /* The guide color (the same in both themes) for lights; the theme's accent for text. */
+  --mentor-tone: var(--color-guide);
   --mentor-tone-glow: var(--glow-hint);
   --mentor-tone-text: var(--color-accent);
 }

@@ -53,7 +53,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="aurora" aria-hidden="true" />
+      <div className="ambient" aria-hidden="true" />
       <TopBar />
       <main ref={mainRef} className="app-main">
         {route === 'home' && (
