@@ -156,7 +156,7 @@ export function FeatureChips({ className }: FeatureChipsProps) {
         if (event.pointerType === 'mouse') setOpen(null)
       }}
     >
-      {/* The chips are extras: Xadrezverso is a chess game first, and the mentor is optional. */}
+      {/* The chips are extras: the mentor and the help are optional, never always on. */}
       <p className="eyebrow feature-chips-title" id={titleId}>
         Ajuda opcional
       </p>

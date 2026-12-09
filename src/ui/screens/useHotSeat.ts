@@ -27,7 +27,7 @@ import { readDurationToken } from '../components/usePresence'
 import type { PrivateMentorSetupResult } from '../mentor/PrivateMentorSetup'
 
 /** Where this device remembers the curtain choice (shared by both players, so not private). */
-export const CURTAIN_CHOICE_KEY = 'xv.hotseat.curtain'
+export const CURTAIN_CHOICE_KEY = 'dpr.hotseat.curtain'
 
 /** The curtain choice made last time on this device (default: on). */
 export function readCurtainChoice(): boolean {

@@ -1,6 +1,6 @@
 /**
  * Tiny hash router. Hash routes work on GitHub Pages without server rewrites:
- *   "#/"             home ("Jogue xadrez do seu jeito.")
+ *   "#/"             home ("Aprenda xadrez jogando.")
  *   "#/nova-partida" game setup ("Contra quem?", then "Seu mentor")
  *   "#/jogar"        the game, configured by its query ("#/jogar?contra=computador&nivel=calmo&cor=brancas")
  *   "#/pecas"        "Como as peças andam"
@@ -73,7 +73,7 @@ export function hrefFor(route: RouteName, query?: RouteQuery): string {
 }
 
 /** In the state of every history entry the app adds: the route it was added from. */
-const FROM_KEY = 'xvFrom'
+const FROM_KEY = 'dprFrom'
 
 /** The route the app added the current history entry from (null: a direct link, a typed address, a plain link). */
 function routeBefore(): RouteName | null {

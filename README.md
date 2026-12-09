@@ -1,9 +1,11 @@
-# Xadrezverso
+# Do Peão ao Rei
 
-**Jogue xadrez do seu jeito.** O Xadrezverso é um jogo de xadrez para a web: você joga contra o
-computador ou contra um amigo no mesmo aparelho. Se quiser ajuda, liga o mentor, que ensina
-enquanto você joga e avisa **antes** do erro, em português simples. Um projeto da
-[Urbiverso](https://urbiverso.com.br).
+**Aprenda xadrez jogando.** Do Peão ao Rei é um jogo de xadrez para a web, feito para quem não sabe
+jogar, mas quer aprender. Você joga contra o computador ou contra um amigo no mesmo aparelho e, se
+quiser ajuda, liga o mentor: ele ensina enquanto você joga e avisa **antes** do erro, em português
+simples.
+
+Jogue em <https://vaotees.github.io/do-peao-ao-rei/>.
 
 > O motor calcula, o mentor explica: toda frase do mentor vem de fatos calculados pelo chess.js e
 > pelo Stockfish. Nada é inventado.
@@ -30,7 +32,7 @@ Quem só quer jogar escolhe "Sem mentor" e nenhuma ajuda aparece. Quem quer apre
 e escolhe o que ver:
 
 - **Semáforo:** ao escolher uma peça, cada casa de destino ganha um halo verde (bom), laranja
-  (ok) ou coral (perde material ou permite mate), com os ícones ✓, ! e ✕ para quem não distingue
+  (ok) ou vermelho (perde material ou permite mate), com os ícones ✓, ! e ✕ para quem não distingue
   cores.
 - **Radar de perigo:** anel pulsante nas suas peças atacadas e mal defendidas, e anel tracejado
   nas peças do adversário que você pode capturar com vantagem.
@@ -54,7 +56,7 @@ npm install
 npm run dev
 ```
 
-Depois abra <http://localhost:5173/apps.jogo-de-xadrez/> no navegador.
+Depois abra <http://localhost:5173/do-peao-ao-rei/> no navegador.
 
 O `npm install` também copia os arquivos do Stockfish de `node_modules/stockfish` para
 `public/stockfish/` (pasta fora do Git), por meio de `scripts/copy-stockfish.mjs`.
@@ -65,7 +67,7 @@ O `npm install` também copia os arquivos do Stockfish de `node_modules/stockfis
 npm test          # testes automáticos (Vitest)
 npm run build     # checagem de tipos (TypeScript strict) e build de produção
 npm run lint      # verificação de código (oxlint)
-npm run preview   # serve o build de produção em http://localhost:4173/apps.jogo-de-xadrez/
+npm run preview   # serve o build de produção em http://localhost:4173/do-peao-ao-rei/
 ```
 
 Os testes cobrem:
@@ -88,7 +90,7 @@ Os testes cobrem:
 | `src/mentor` | Ajuda privada de cada jogador. |
 | `src/ui` | Componentes e telas. O `BoardView` é trocável, pronto para uma futura visão 3D. |
 | `src/audio` | Sons gerados com Web Audio. |
-| `src/styles` | Design tokens com a identidade da Urbiverso. |
+| `src/styles` | Design tokens: cores, fontes, raios, sombras e durações. |
 
 Os detalhes estão em [docs/arquitetura.md](docs/arquitetura.md). A especificação do MVP está em
 [docs/especificacao.md](docs/especificacao.md).
@@ -97,10 +99,10 @@ Os detalhes estão em [docs/arquitetura.md](docs/arquitetura.md). A especificaç
 
 O workflow [.github/workflows/pages.yml](.github/workflows/pages.yml) testa, gera e publica o site
 a cada push no `main`. Ele também pode ser disparado à mão. O endereço será
-<https://urbiverso.github.io/apps.jogo-de-xadrez/>.
+<https://vaotees.github.io/do-peao-ao-rei/> (a base do Vite é `/do-peao-ao-rei/`).
 
 No plano gratuito do GitHub, o Pages só publica repositórios públicos. Antes da primeira
-publicação, um administrador do repositório precisa ativar o Pages:
+publicação, é preciso ativar o Pages uma vez no repositório:
 
 1. Abra o repositório no GitHub e clique em **Settings**.
 2. No menu da esquerda, clique em **Pages**.
@@ -110,8 +112,8 @@ publicação, um administrador do repositório precisa ativar o Pages:
 
 ## Licenças
 
-A licença do código do Xadrezverso ainda será definida pela Urbiverso; por isso não há arquivo
-LICENSE. As dependências usadas têm estas licenças:
+A licença do código deste jogo ainda não foi definida; por isso não há arquivo LICENSE. As
+dependências usadas têm estas licenças:
 
 | Dependência | Licença | Código-fonte |
 | --- | --- | --- |

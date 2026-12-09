@@ -629,8 +629,8 @@ describe('Two friends on one device', () => {
     expect(JSON.parse(localStorage.getItem(mentorStorageKey('local-w'))!)).toEqual(PRESETS.full)
     expect(JSON.parse(localStorage.getItem(mentorStorageKey('local-b'))!)).toEqual(PRESETS.discreet)
     expect(Object.keys(localStorage).filter((key) => key.startsWith(MENTOR_KEY_PREFIX)).sort()).toEqual([
-      'xv.mentor.local-b',
-      'xv.mentor.local-w',
+      'dpr.mentor.local-b',
+      'dpr.mentor.local-w',
     ])
     // The shared snapshot is the game and only the game.
     expect(snapshots.length).toBeGreaterThan(4)

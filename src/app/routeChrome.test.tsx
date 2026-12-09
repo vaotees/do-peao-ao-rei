@@ -18,17 +18,17 @@ describe('route chrome', () => {
   it('gives every screen its title, the first load included', () => {
     const onFocus = vi.fn()
     const { rerender } = render(<Chrome route="home" onFocus={onFocus} />)
-    expect(document.title).toBe('Xadrezverso — Jogue xadrez do seu jeito')
+    expect(document.title).toBe('Do Peão ao Rei — Aprenda xadrez jogando')
     for (const route of ['setup', 'play', 'guide', 'about'] as const) {
       rerender(<Chrome route={route} onFocus={onFocus} />)
       expect(document.title).toBe(ROUTE_TITLES[route])
     }
     expect(Object.values(ROUTE_TITLES)).toEqual([
-      'Xadrezverso — Jogue xadrez do seu jeito',
-      'Nova partida — Xadrezverso',
-      'Partida — Xadrezverso',
-      'Como as peças andam — Xadrezverso',
-      'Sobre — Xadrezverso',
+      'Do Peão ao Rei — Aprenda xadrez jogando',
+      'Nova partida — Do Peão ao Rei',
+      'Partida — Do Peão ao Rei',
+      'Como as peças andam — Do Peão ao Rei',
+      'Sobre — Do Peão ao Rei',
     ])
   })
 
@@ -52,14 +52,14 @@ describe('route chrome', () => {
           <h1>Partida</h1>
         </div>
         <div>
-          <h1>Sobre o Xadrezverso</h1>
+          <h1>Sobre este jogo</h1>
         </div>
       </main>,
     )
     const main = container.querySelector('main')!
     focusScreenHeading(main)
     const focused = document.activeElement as HTMLElement
-    expect(focused.textContent).toBe('Sobre o Xadrezverso')
+    expect(focused.textContent).toBe('Sobre este jogo')
     // A heading without tabindex gets -1: it takes the focus without joining the Tab order.
     expect(focused.tabIndex).toBe(-1)
     expect(() => focusScreenHeading(null)).not.toThrow()

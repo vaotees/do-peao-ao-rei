@@ -5,8 +5,8 @@
 import { MENTOR_FEATURES, PRESETS, type MentorSettings } from './settings'
 import type { SeatId } from './types'
 
-/** Prefix of every seat's key (`xv.mentor.<seat>`). */
-export const MENTOR_KEY_PREFIX = 'xv.mentor.'
+/** Prefix of every seat's key (`dpr.mentor.<seat>`). */
+export const MENTOR_KEY_PREFIX = 'dpr.mentor.'
 
 export const mentorStorageKey = (seat: SeatId) => `${MENTOR_KEY_PREFIX}${seat}`
 

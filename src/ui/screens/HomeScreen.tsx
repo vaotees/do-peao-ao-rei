@@ -1,6 +1,6 @@
 /**
  * Home screen, the first impression: a full-screen hero with the board in 3D perspective
- * turning slowly, the promise ("Jogue xadrez do seu jeito."), the two ways in ("Começar a jogar"
+ * turning slowly, the promise ("Aprenda xadrez jogando."), the two ways in ("Começar a jogar"
  * and "Como as peças andam"), the optional help (Semáforo · Radar · Mentor, under "Ajuda
  * opcional") and a discreet "Sobre".
  *
@@ -31,9 +31,9 @@ export interface HomeScreenProps {
   onOpenAbout: () => void
 }
 
-export const HOME_TITLE = 'Jogue xadrez do seu jeito.'
+export const HOME_TITLE = 'Aprenda xadrez jogando.'
 export const HOME_SUBTITLE =
-  'Contra o computador ou contra um amigo. Se quiser ajuda, ligue o mentor: ele avisa dos perigos e explica cada lance.'
+  'Pensando em quem não sabe, mas quer aprender a jogar, este jogo mostra o caminho a cada lance.'
 
 export function HomeScreen({ onStart, onContinue, onOpenGuide, onOpenAbout }: HomeScreenProps) {
   const titleId = useId()

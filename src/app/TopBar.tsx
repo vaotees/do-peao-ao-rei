@@ -1,7 +1,7 @@
 /**
- * Minimal top bar, on every screen: the Xadrezverso wordmark (back to the home screen), the
- * sound switch and the theme toggle. Like the theme button, the sound button names what it does
- * ("Desligar sons" / "Ligar sons") and its icon shows the sound as it is now.
+ * Minimal top bar, on every screen: the app's name, "Do Peão ao Rei" (back to the home
+ * screen), the sound switch and the theme toggle. Like the theme button, the sound button names
+ * what it does ("Desligar sons" / "Ligar sons") and its icon shows the sound as it is now.
  */
 import { useSoundToggle } from '../audio/useSoundPreference'
 import { IconButton } from '../ui/components/IconButton'
@@ -21,7 +21,7 @@ export function TopBar() {
         <span className="topbar-mark" aria-hidden="true">
           <PieceGlyph type="n" color="w" />
         </span>
-        <span className="topbar-wordmark">Xadrezverso</span>
+        <span className="topbar-wordmark">Do Peão ao Rei</span>
       </a>
       <div className="topbar-actions">
         <IconButton

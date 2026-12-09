@@ -149,7 +149,7 @@ describe('progress messages', () => {
 
 describe('Stockfish file locations', () => {
   it('lives under the app base, worker and .wasm side by side', () => {
-    expect(stockfishWorkerUrl('/apps.jogo-de-xadrez/')).toBe('/apps.jogo-de-xadrez/stockfish/stockfish.js')
-    expect(stockfishWasmUrl('/apps.jogo-de-xadrez')).toBe('/apps.jogo-de-xadrez/stockfish/stockfish.wasm')
+    expect(stockfishWorkerUrl('/do-peao-ao-rei/')).toBe('/do-peao-ao-rei/stockfish/stockfish.js')
+    expect(stockfishWasmUrl('/do-peao-ao-rei')).toBe('/do-peao-ao-rei/stockfish/stockfish.wasm')
   })
 })

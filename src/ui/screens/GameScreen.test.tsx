@@ -165,7 +165,7 @@ beforeEach(() => {
   for (const seat of ['solo', 'local-w', 'local-b'] satisfies SeatId[]) {
     localStorage.setItem(mentorStorageKey(seat), JSON.stringify(PRESETS.off))
   }
-  localStorage.setItem('xv.hotseat.curtain', 'false')
+  localStorage.setItem('dpr.hotseat.curtain', 'false')
   resetSeatSettingsStore()
   useWideLayout(false)
   configureEngine = () => {}
@@ -342,7 +342,7 @@ describe('GameScreen on a phone', () => {
     expect(themeSwitch.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(themeSwitch)
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(JSON.parse(localStorage.getItem('xv.prefs') ?? '{}')).toMatchObject({ theme: 'light' })
+    expect(JSON.parse(localStorage.getItem('dpr.prefs') ?? '{}')).toMatchObject({ theme: 'light' })
     expect(screen.getByRole('switch', { name: 'Tema Claro' }).getAttribute('aria-checked')).toBe('true')
   })
 

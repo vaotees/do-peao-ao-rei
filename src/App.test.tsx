@@ -193,7 +193,7 @@ afterEach(() => {
 describe('App: screens', () => {
   it.each(['#/', '#', ''])('"%s" shows the home screen, with no game yet', (hash) => {
     open(hash || window.location.pathname)
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
     expect(button('Começar a jogar')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuar partida' })).toBeNull()
     expect(gameScreen()).toBeNull()
@@ -202,8 +202,8 @@ describe('App: screens', () => {
 
   it('unknown addresses show the home screen', () => {
     open('#/qualquer-coisa')
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
-    expect(document.title).toBe('Xadrezverso — Jogue xadrez do seu jeito')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
+    expect(document.title).toBe('Do Peão ao Rei — Aprenda xadrez jogando')
   })
 
   it('opens "Como as peças andam" and "Sobre" from the home screen, and comes back', async () => {
@@ -220,10 +220,10 @@ describe('App: screens', () => {
     fireEvent.click(button('Sobre'))
     await flush()
     expect(window.location.hash).toBe('#/sobre')
-    expect(heading().textContent).toBe('Sobre o Xadrezverso')
+    expect(heading().textContent).toBe('Sobre este jogo')
     fireEvent.click(button('Voltar ao início'))
     await flush(50)
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
 
     // The guide's own "Começar a jogar" leads to the setup.
     go('#/pecas')
@@ -288,10 +288,10 @@ describe('App: a game in progress is never lost by navigating', () => {
     await computerPlays('e7e5')
     expect(pieceOn('e5')).toBe('bp')
 
-    expect(screen.getByRole('link', { name: /Xadrezverso/ }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Do Peão ao Rei' }).getAttribute('href')).toBe('#/')
     go('#/')
     await flush(1000)
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
     // The game waits, hidden, without showing anything of itself.
     expect(gameScreen()?.hidden).toBe(true)
     expect(screen.queryByRole('grid')).toBeNull()
@@ -412,7 +412,7 @@ describe('App: from the setup screen to the game', () => {
     act(() => window.history.back())
     await flush(50)
     expect(window.location.hash).toBe('#/')
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
     expect(button('Continuar partida')).toBeTruthy()
   })
 
@@ -486,7 +486,7 @@ describe('App: from the setup screen to the game', () => {
 describe('App: "Voltar" is a step back', () => {
   it.each([
     ['Como as peças andam', 'Voltar', 'Como as peças andam'],
-    ['Sobre', 'Voltar ao início', 'Sobre o Xadrezverso'],
+    ['Sobre', 'Voltar ao início', 'Sobre este jogo'],
     ['Começar a jogar', 'Voltar', 'Nova partida'],
   ])('"%s", then "%s": home again, and the browser\'s Back never opens that screen again', async (way, back, h1) => {
     openFromOutside('#/')
@@ -499,9 +499,9 @@ describe('App: "Voltar" is a step back', () => {
     fireEvent.click(button(back))
     await flush(50)
     expect(window.location.hash).toBe('#/')
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
     expect(document.activeElement).toBe(heading())
-    expect(document.title).toBe('Xadrezverso — Jogue xadrez do seu jeito')
+    expect(document.title).toBe('Do Peão ao Rei — Aprenda xadrez jogando')
     // No entry added: the screen left is ahead (Forward), not behind (Back). The setup left
     // half done is never one Back away either.
     expect(window.history.length).toBe(entries + 1)
@@ -519,9 +519,9 @@ describe('App: "Voltar" is a step back', () => {
     fireEvent.click(button(back))
     await flush(50)
     expect(window.location.hash).toBe('#/')
-    expect(heading().textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(heading().textContent).toBe('Aprenda xadrez jogando.')
     expect(document.activeElement).toBe(heading())
-    expect(document.title).toBe('Xadrezverso — Jogue xadrez do seu jeito')
+    expect(document.title).toBe('Do Peão ao Rei — Aprenda xadrez jogando')
     expect(window.history.length).toBe(entries)
     await browserBack()
     expect(window.location.hash).toBe(OUTSIDE)
@@ -643,14 +643,14 @@ describe('App: a new game while one is in progress', () => {
 describe('App: title and focus on every route change', () => {
   it('sets the title of each screen and moves the focus to its heading, not on the first load', async () => {
     open('#/')
-    expect(document.title).toBe('Xadrezverso — Jogue xadrez do seu jeito')
+    expect(document.title).toBe('Do Peão ao Rei — Aprenda xadrez jogando')
     expect(document.activeElement).toBe(document.body)
 
     const cases: [string, string, string][] = [
-      ['#/pecas', 'Como as peças andam — Xadrezverso', 'Como as peças andam'],
-      ['#/sobre', 'Sobre — Xadrezverso', 'Sobre o Xadrezverso'],
-      ['#/nova-partida', 'Nova partida — Xadrezverso', 'Nova partida'],
-      ['#/', 'Xadrezverso — Jogue xadrez do seu jeito', 'Jogue xadrez do seu jeito.'],
+      ['#/pecas', 'Como as peças andam — Do Peão ao Rei', 'Como as peças andam'],
+      ['#/sobre', 'Sobre — Do Peão ao Rei', 'Sobre este jogo'],
+      ['#/nova-partida', 'Nova partida — Do Peão ao Rei', 'Nova partida'],
+      ['#/', 'Do Peão ao Rei — Aprenda xadrez jogando', 'Aprenda xadrez jogando.'],
     ]
     for (const [hash, title, h1] of cases) {
       go(hash)
@@ -666,7 +666,7 @@ describe('App: title and focus on every route change', () => {
     open('#/')
     go('#/jogar?contra=computador&nivel=calmo&cor=pretas')
     await flush()
-    expect(document.title).toBe('Partida — Xadrezverso')
+    expect(document.title).toBe('Partida — Do Peão ao Rei')
     // The board's entry point (the human plays Black: the board is turned).
     expect(document.activeElement).toBe(squareButton('h8'))
 
@@ -677,7 +677,7 @@ describe('App: title and focus on every route change', () => {
     // The computer finishes its move while the game is hidden: the screen showing keeps the focus.
     await computerPlays('e2e4')
     expect(document.activeElement).toBe(aboutHeading)
-    expect(document.title).toBe('Sobre — Xadrezverso')
+    expect(document.title).toBe('Sobre — Do Peão ao Rei')
 
     go('#/jogar?contra=computador&nivel=calmo&cor=pretas')
     await flush()
@@ -695,7 +695,7 @@ describe('App: title and focus on every route change', () => {
     open('#/jogar?contra=amigo')
     finishInGameSetup({ curtain: false, white: 'Mentor completo' })
     await flush(500)
-    const title = 'Partida — Xadrezverso'
+    const title = 'Partida — Do Peão ao Rei'
     const helpWords = /dica|mentor|completo|discreto|semáforo|radar|ameaça|aviso|termômetro|lance|jog/i
     const titleIsTheRoutes = () => {
       expect(document.title).toBe(title)

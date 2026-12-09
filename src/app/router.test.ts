@@ -143,10 +143,10 @@ describe('history entries and navigateBack (an in-app "Voltar")', () => {
     const entries = window.history.length
     navigate('setup')
     expect(window.history.length).toBe(entries + 1)
-    expect(window.history.state).toEqual({ xvFrom: 'home' })
+    expect(window.history.state).toEqual({ dprFrom: 'home' })
     // The setup's "Começar a partida": the screen before it is still the home screen.
     navigate('play', 'contra=amigo', { replace: true })
-    expect(window.history.state).toEqual({ xvFrom: 'home' })
+    expect(window.history.state).toEqual({ dprFrom: 'home' })
     // Navigating to where it already is adds nothing.
     navigate('play', 'contra=amigo')
     expect(window.history.length).toBe(entries + 1)

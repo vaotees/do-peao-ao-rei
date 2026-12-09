@@ -1,5 +1,5 @@
 /**
- * App-wide preferences: color theme and sound. Persisted in localStorage under 'xv.prefs' as
+ * App-wide preferences: color theme and sound. Persisted in localStorage under 'dpr.prefs' as
  * JSON ({"theme": "night" | "light", "muted": boolean}); index.html reads the same key before
  * the first paint, so the right theme shows up immediately. Unknown keys are kept as they are.
  *
@@ -16,7 +16,7 @@ export interface Preferences {
   muted: boolean
 }
 
-export const PREFERENCES_KEY = 'xv.prefs'
+export const PREFERENCES_KEY = 'dpr.prefs'
 
 export const DEFAULT_PREFERENCES: Preferences = Object.freeze({ theme: 'night', muted: false })
 

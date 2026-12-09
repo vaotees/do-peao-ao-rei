@@ -25,17 +25,17 @@ function renderHome() {
 describe('HomeScreen', () => {
   it('shows the promise: title and subtitle', () => {
     renderHome()
-    expect(HOME_TITLE).toBe('Jogue xadrez do seu jeito.')
+    expect(HOME_TITLE).toBe('Aprenda xadrez jogando.')
     expect(HOME_SUBTITLE).toBe(
-      'Contra o computador ou contra um amigo. Se quiser ajuda, ligue o mentor: ele avisa dos perigos e explica cada lance.',
+      'Pensando em quem não sabe, mas quer aprender a jogar, este jogo mostra o caminho a cada lance.',
     )
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jogue xadrez do seu jeito.')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aprenda xadrez jogando.')
     expect(
       screen.getByText(
-        'Contra o computador ou contra um amigo. Se quiser ajuda, ligue o mentor: ele avisa dos perigos e explica cada lance.',
+        'Pensando em quem não sabe, mas quer aprender a jogar, este jogo mostra o caminho a cada lance.',
       ),
     ).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Jogue xadrez do seu jeito.' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Aprenda xadrez jogando.' })).toBeTruthy()
   })
 
   it('"Começar a jogar" is the main action', () => {

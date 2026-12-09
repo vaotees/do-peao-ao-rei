@@ -1,7 +1,7 @@
 /**
  * Stockfish (stockfish.js, "lite" single-threaded WASM build) running in a Web Worker.
  * The files are copied to public/stockfish/ by scripts/copy-stockfish.mjs and loaded relative
- * to import.meta.env.BASE_URL, so they also work under /apps.jogo-de-xadrez/ on GitHub Pages.
+ * to import.meta.env.BASE_URL, so they also work under /do-peao-ao-rei/ on GitHub Pages.
  * Single-threaded on purpose: GitHub Pages cannot send the COOP/COEP headers threads need.
  * The worker finds its .wasm next to itself (stockfish.js → stockfish.wasm); the transport also
  * checks that file up front, so a missing one fails at once (see workerTransport.ts).

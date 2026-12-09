@@ -1,5 +1,5 @@
 /**
- * Xadrezverso piece set: original geometric-minimalist shapes drawn on a 100 x 100 grid.
+ * The app's piece set: original geometric-minimalist shapes drawn on a 100 x 100 grid.
  *
  * The data is renderer-agnostic, so mini-boards, the CSS-3D hero or a future 3D view can reuse
  * it. Rendering recipe (PieceGlyph is the reference implementation):

@@ -1,4 +1,4 @@
-# Arquitetura do Xadrezverso
+# Do Peão ao Rei — arquitetura
 
 Este documento explica como o código está organizado e por quê. Ele complementa a
 [especificação](especificacao.md).
@@ -7,7 +7,7 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 
 | Pasta | Responsabilidade | Depende de |
 | --- | --- | --- |
-| `src/app` | Casca do app: rotas por hash, barra do topo (som e tema), preferências (`xv.prefs`), título e foco a cada tela e a partida mantida entre as telas (`useGameHost`). | ui, game |
+| `src/app` | Casca do app: rotas por hash, barra do topo (som e tema), preferências (`dpr.prefs`), título e foco a cada tela e a partida mantida entre as telas (`useGameHost`). | ui, game |
 | `src/game` | Estado **público** da partida: lances, histórico, resultado. Toda regra vem do chess.js. | chess.js |
 | `src/engine` | Motores de xadrez atrás da interface `Engine` (Stockfish em Web Worker, via UCI). | — |
 | `src/coach` | "O motor calcula, o mentor explica": fatos sobre lances (`analyzeMove`), semáforo, radar e frases em português (`TemplateExplainer`). | game, engine (tipos) |
@@ -57,7 +57,7 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 - **Estado compartilhado** (`GameSnapshot`, `MoveRecord`): só lances, posições e resultado.
   Nunca contém configuração de mentor, avisos, dicas ou avaliações.
 - **Estado privado** (`src/mentor`): cada jogador deste aparelho é um *assento* (`solo`,
-  `local-w`, `local-b`) com configurações próprias em `localStorage` (`xv.mentor.<assento>`).
+  `local-w`, `local-b`) com configurações próprias em `localStorage` (`dpr.mentor.<assento>`).
 - A ajuda é calculada para **um espectador por vez**: quem está na vez (e, no modo 2 jogadores,
   só depois de tocar na cortina). Ao trocar de espectador, a visão é recalculada do zero.
 - A cortina entre os turnos é uma capa **opaca**, não uma visão desfocada da partida (como a
@@ -77,7 +77,7 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 - Cada tela privada começa do padrão (Mentor completo), nunca do que aquela cor escolheu na
   partida anterior: os assentos são cores, não pessoas, e amigos costumam trocar de cor, então
   uma tela já preenchida mostraria a cada um a última escolha do outro. Só a escolha da cortina,
-  que os dois fazem juntos, é lembrada neste aparelho (`xv.hotseat.curtain`).
+  que os dois fazem juntos, é lembrada neste aparelho (`dpr.hotseat.curtain`).
 - Com a cortina desligada (escolha dos dois), a ajuda de quem está na vez aparece na frente dos
   dois, então o app para de prometer privacidade: o cartão e a folha do mentor, a tela "Seu
   mentor" e as telas de escolha do começo da partida não dizem mais "Só você vê" (nem mostram o
@@ -102,7 +102,8 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 
 - Pacote npm `stockfish`, build WASM **lite single-threaded** (`scripts/copy-stockfish.mjs` copia
   para `public/stockfish/`). Não precisa de cabeçalhos COOP/COEP, então funciona no GitHub Pages.
-- Carregado sob demanda a partir de `import.meta.env.BASE_URL` (funciona em `/apps.jogo-de-xadrez/`).
+- Carregado sob demanda a partir de `import.meta.env.BASE_URL` (funciona em `/do-peao-ao-rei/`, no
+  endereço <https://vaotees.github.io/do-peao-ao-rei/>).
 - Duas instâncias:
   - `analysis`, sempre com força total, para a ajuda privada;
   - `opponent`, com Skill Level, para o computador.
@@ -149,6 +150,6 @@ Este documento explica como o código está organizado e por quê. Ele complemen
 
 - **Visão 3D:** implemente outro componente com as mesmas props de `BoardViewProps`
   (`src/ui/board/types.ts`) e troque o `BoardView`.
-- **Marca Urbiverso:** edite apenas `src/styles/tokens.css`.
+- **Identidade visual:** edite apenas `src/styles/tokens.css`.
 - **ClaudeExplainer (fase 2):** implemente a interface `Explainer` (`src/coach/types.ts`), que já é
   assíncrona. Envie apenas fatos do jogador que pediu a explicação, nunca dados de outro jogador.

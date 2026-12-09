@@ -8,11 +8,11 @@ import type { RouteName } from './router'
 
 /** Titles never carry anything private (no mentor help, no settings). */
 export const ROUTE_TITLES: Record<RouteName, string> = {
-  home: 'Xadrezverso — Jogue xadrez do seu jeito',
-  setup: 'Nova partida — Xadrezverso',
-  play: 'Partida — Xadrezverso',
-  guide: 'Como as peças andam — Xadrezverso',
-  about: 'Sobre — Xadrezverso',
+  home: 'Do Peão ao Rei — Aprenda xadrez jogando',
+  setup: 'Nova partida — Do Peão ao Rei',
+  play: 'Partida — Do Peão ao Rei',
+  guide: 'Como as peças andam — Do Peão ao Rei',
+  about: 'Sobre — Do Peão ao Rei',
 }
 
 /** Keeps document.title in step with the route (the first load included). */

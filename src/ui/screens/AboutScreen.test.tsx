@@ -33,16 +33,28 @@ const hrefs = (container: HTMLElement) => within(container).getAllByRole('link')
 const credit = (name: string) => screen.getByRole('heading', { level: 3, name }).closest('li')!
 
 describe('AboutScreen', () => {
-  it('says what Xadrezverso is, its principle and what stays private', () => {
+  it('says what the game is, who it is for, its principle and what stays private', () => {
     renderAbout()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sobre o Xadrezverso')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sobre este jogo')
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'O que é',
       'O motor calcula, o mentor explica',
       'Cada um com a sua ajuda',
       'Créditos e licenças',
     ])
-    expect(screen.getByRole('link', { name: /Urbiverso/ }).getAttribute('href')).toBe('https://urbiverso.com.br')
+    // Made for people who do not know how to play yet; the help is optional, never always on.
+    expect(
+      screen.getByText(
+        'Do Peão ao Rei é um jogo de xadrez para a web, feito para quem não sabe jogar, mas quer aprender. ' +
+          'Você joga contra o computador ou contra um amigo no mesmo aparelho. Se quiser ajuda, liga o mentor, que ' +
+          'ensina enquanto você joga: a cada lance, ele mostra o caminho em português simples, antes do erro e não só ' +
+          'depois.',
+      ),
+    ).toBeTruthy()
+    // No company, author or repository link: the only links are the credits' and the notice's.
+    expect(document.body.textContent).not.toMatch(/Urbiverso|Xadrezverso|projeto da/i)
+    const section = screen.getByRole('heading', { level: 2, name: 'O que é' }).closest('section')!
+    expect(within(section).queryAllByRole('link')).toHaveLength(0)
     // Between friends the help is hidden from the other only with the curtain, in the game's own
     // words: no promise that holds only with it.
     expect(
@@ -96,9 +108,9 @@ describe('AboutScreen', () => {
     expect([STOCKFISH_JS_VERSION, STOCKFISH_VERSION]).toEqual(['19.0.1', '19'])
 
     renderAbout()
-    expect(credit('Stockfish').textContent).toContain('O Xadrezverso usa o Stockfish 19.')
+    expect(credit('Stockfish').textContent).toContain('Este jogo usa o Stockfish 19.')
     expect(credit('stockfish.js').textContent).toContain(
-      'O Xadrezverso usa a versão “lite” do stockfish.js 19.0.1, sem modificações.',
+      'Este jogo usa a versão “lite” do stockfish.js 19.0.1, sem modificações.',
     )
     expect(notice().textContent).toContain(
       'O stockfish.js 19.0.1, baseado no Stockfish 19, vem junto com o app, sem modificações. O código-fonte completo dessas versões está nos links abaixo.',
@@ -133,7 +145,7 @@ describe('AboutScreen', () => {
       'as licenças completas do chess.js, do React e das fontes vêm junto com o app.',
     )
     // The build writes that very file, under a name that reads as third-party notices, never as
-    // the license of Xadrezverso's own code (LICENSE, COPYING).
+    // the license of the app's own code (LICENSE, COPYING).
     expect(viteConfig).toContain("license: { fileName: 'licencas-de-terceiros.txt' }")
     expect(THIRD_PARTY_LICENSES.split('/').at(-1)).not.toMatch(/^(LICEN[CS]E|COPYING)/i)
   })
@@ -169,7 +181,7 @@ describe('AboutScreen', () => {
     }
   })
 
-  it('states no license for the code of Xadrezverso itself', () => {
+  it('states no license for the code of the app itself', () => {
     renderAbout()
     const page = document.querySelector('.about-page')!.cloneNode(true) as HTMLElement
     // License names may appear only in the credits and in the Stockfish notice.

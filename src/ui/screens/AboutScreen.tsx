@@ -1,13 +1,14 @@
 /**
- * "Sobre": what Xadrezverso is (a Urbiverso project), "o motor calcula, o mentor explica", what
- * stays private (each player's own help, which between friends only the curtain keeps from the
- * other; nothing leaves the device) and the credits and licenses of what it uses (with the
- * license texts that ship with the app), and the GPLv3 notice of Stockfish. The credits and the
- * notice name the Stockfish build that ships with the app (STOCKFISH_JS_VERSION, from Stockfish
- * STOCKFISH_VERSION), and their source links open the code of those very releases; the notice
- * also links the license and the VERSION.txt that ship next to the engine.
+ * "Sobre": what the game is (a chess game for people who want to learn), "o motor calcula, o
+ * mentor explica", what stays private (each player's own help, which between friends only the
+ * curtain keeps from the other; nothing leaves the device) and the credits and licenses of what
+ * it uses (with the license texts that ship with the app), and the GPLv3 notice of Stockfish.
+ * The credits and the notice name the Stockfish build that ships with the app
+ * (STOCKFISH_JS_VERSION, from Stockfish STOCKFISH_VERSION), and their source links open the code
+ * of those very releases; the notice also links the license and the VERSION.txt that ship next to
+ * the engine.
  *
- * It states no license for Xadrezverso's own code: that is the Urbiverso's decision.
+ * It states no license for the app's own code: that is the owner's decision.
  */
 import { useId, type ReactNode } from 'react'
 import { Icon } from '../components/Icon'
@@ -32,7 +33,6 @@ export const STOCKFISH_JS_VERSION = '19.0.1'
 export const STOCKFISH_VERSION = '19'
 
 const ABOUT_LINKS = {
-  urbiverso: 'https://urbiverso.com.br',
   stockfish: 'https://stockfishchess.org',
   // The source code of the very releases that ship with the app, at their tags on GitHub.
   stockfishSource: `https://github.com/official-stockfish/Stockfish/tree/sf_${STOCKFISH_VERSION}`,
@@ -75,19 +75,16 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
           <p className="eyebrow">Sobre</p>
           {/* Takes the focus when the app opens this screen (tabIndex -1: not in the Tab order). */}
           <h1 id={titleId} className="about-title" tabIndex={-1}>
-            Sobre o Xadrezverso
+            Sobre este jogo
           </h1>
         </header>
 
         <section className="about-section">
           <h2 className="about-heading">O que é</h2>
           <p>
-            O Xadrezverso é um jogo de xadrez para a web: você joga contra o computador ou contra um amigo no mesmo
-            aparelho. Se quiser ajuda, liga o mentor, que ensina enquanto você joga: a cada lance, ele mostra o caminho
-            em português simples, antes do erro e não só depois.
-          </p>
-          <p>
-            É um projeto da <ExternalLink href={ABOUT_LINKS.urbiverso}>Urbiverso</ExternalLink>.
+            Do Peão ao Rei é um jogo de xadrez para a web, feito para quem não sabe jogar, mas quer aprender. Você joga
+            contra o computador ou contra um amigo no mesmo aparelho. Se quiser ajuda, liga o mentor, que ensina
+            enquanto você joga: a cada lance, ele mostra o caminho em português simples, antes do erro e não só depois.
           </p>
         </section>
 
@@ -118,7 +115,7 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
 
         <section className="about-section">
           <h2 className="about-heading">Créditos e licenças</h2>
-          <p className="about-lead">O Xadrezverso existe graças a estes projetos abertos:</p>
+          <p className="about-lead">Este jogo existe graças a estes projetos abertos:</p>
           <ul className="about-credits">
             <Credit
               name="Stockfish"
@@ -129,14 +126,14 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               ]}
             >
               O motor de xadrez que calcula os lances do computador e as análises do mentor. Feito pelos desenvolvedores
-              do Stockfish. O Xadrezverso usa o Stockfish {STOCKFISH_VERSION}.
+              do Stockfish. Este jogo usa o Stockfish {STOCKFISH_VERSION}.
             </Credit>
             <Credit
               name="stockfish.js"
               license="GPLv3"
               links={[{ href: ABOUT_LINKS.stockfishJsSource, label: `Código-fonte do stockfish.js ${STOCKFISH_JS_VERSION}` }]}
             >
-              A versão do Stockfish que roda dentro do navegador, de Nathan Rugg e colaboradores. O Xadrezverso usa a
+              A versão do Stockfish que roda dentro do navegador, de Nathan Rugg e colaboradores. Este jogo usa a
               versão “lite” do stockfish.js {STOCKFISH_JS_VERSION}, sem modificações.
             </Credit>
             <Credit name="chess.js" license="BSD-2-Clause" links={[{ href: ABOUT_LINKS.chessJs, label: 'chess.js' }]}>
@@ -155,8 +152,8 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
                 { href: ABOUT_LINKS.ofl, label: 'Texto da licença OFL' },
               ]}
             >
-              As letras da marca Urbiverso: Archivo, do Omnibus-Type, e Geist Mono, da Vercel. Vêm junto com o app, sem
-              serviço externo.
+              As letras do jogo: Archivo, do Omnibus-Type, e Geist Mono, da Vercel. Vêm junto com o app, sem serviço
+              externo.
             </Credit>
           </ul>
           <p className="about-lead">

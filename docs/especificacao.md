@@ -1,8 +1,10 @@
-# Especificação do MVP do Xadrezverso
+# Do Peão ao Rei — especificação do MVP
 
 > Texto do pedido, salvo como referência do projeto (07/12/2026).
 
-Você vai construir, neste repositório (urbiverso/apps.jogo-de-xadrez), o MVP do **Xadrezverso**: um jogo de xadrez web que ensina enquanto você joga, pensando em quem não sabe, mas quer aprender a jogar. Prazo: hoje à noite. Regra de ouro: o app precisa estar funcionando e commitado ao fim de cada etapa. Confira abrindo o app no navegador (no computador e em 375 px de largura), não só pelos testes. Trabalhe localmente e NÃO faça push até eu pedir.
+> Atualização (08/12/2026): o projeto passou a se chamar Do Peão ao Rei, com foco em quem não sabe jogar, e ganhou identidade visual própria. Endereço: https://vaotees.github.io/do-peao-ao-rei/.
+
+Você vai construir, neste repositório (vaotees/do-peao-ao-rei), o MVP do jogo **Do Peão ao Rei**: um jogo de xadrez web que ensina enquanto você joga, pensando em quem não sabe, mas quer aprender a jogar. Prazo: hoje à noite. Regra de ouro: o app precisa estar funcionando e commitado ao fim de cada etapa. Confira abrindo o app no navegador (no computador e em 375 px de largura), não só pelos testes. Trabalhe localmente e NÃO faça push até eu pedir.
 
 Antes de tudo:
 - Confira se o Node.js e o npm estão instalados numa versão compatível com a versão atual do Vite. Se não estiverem, pare e me explique como instalar a versão LTS pelo instalador do site oficial.
@@ -11,7 +13,7 @@ Antes de tudo:
 Primeiro passo: salve esta especificação em docs/especificacao.md e crie um CLAUDE.md curto com a stack, os princípios e as convenções do projeto. Depois, mostre um plano de até 15 linhas e siga executando sem esperar minha aprovação.
 
 ## Conceito
-Os apps atuais explicam o erro DEPOIS da partida. O Xadrezverso ajuda ANTES do erro, em português simples:
+Os apps atuais explicam o erro DEPOIS da partida. Do Peão ao Rei ajuda ANTES do erro, em português simples:
 1. Semáforo: ao selecionar uma peça, cada casa de destino recebe um halo verde (bom), âmbar (ok) ou vermelho (perde material ou permite mate).
 2. Radar de perigo: anel vermelho pulsante nas minhas peças atacadas e mal defendidas; anel dourado nas peças adversárias que posso capturar com vantagem.
 3. Mentor que avisa antes: se eu tentar um lance vermelho, um aviso explica o porquê, com os botões "Escolher outro lance" e "Jogar mesmo assim".
@@ -55,7 +57,7 @@ Conceito "Tabuleiro Vivo": o tabuleiro é o herói, a interface respira em volta
 - Peças: crie um conjunto próprio em SVG, de estilo geométrico minimalista, com silhuetas reconhecíveis à primeira vista (inclusive o Cavalo). Brancas em marfim com contorno escuro, pretas em grafite com contorno claro, sombra suave. Se o resultado não ficar bom, use os glifos Unicode cheios (♚♛♜♝♞♟) com U+FE0E.
 - Linguagem de luz: semáforo em halos luminosos (não quadrados chapados), com ícone dentro (✓, !, ✕) para daltônicos; radar em anéis pulsantes; dica em seta de luz animada; xeque como uma onda vermelha saindo do Rei; xeque-mate em câmera lenta, com confete para quem venceu.
 - Movimento: peças deslizam com efeito de mola (~180 ms) e as capturadas se dissolvem. Respeite prefers-reduced-motion.
-- Tela inicial (a primeira impressão): hero de tela cheia com um tabuleiro em perspectiva 3D (CSS 3D, peças "em pé") girando devagar. Título: "Aprenda xadrez jogando." Subtítulo: "Pensando em quem não sabe, mas quer aprender a jogar, o Xadrezverso mostra o caminho a cada lance." Botões: "Começar a jogar" e "Como as peças andam". Três chips: Semáforo · Radar · Mentor.
+- Tela inicial (a primeira impressão): hero de tela cheia com um tabuleiro em perspectiva 3D (CSS 3D, peças "em pé") girando devagar. Título: "Aprenda xadrez jogando." Subtítulo: "Pensando em quem não sabe, mas quer aprender a jogar, este jogo mostra o caminho a cada lance." Botões: "Começar a jogar" e "Como as peças andam". Três chips: Semáforo · Radar · Mentor.
 - Configuração em no máximo 2 passos, com cartões grandes: "Contra quem?" (Computador / Amigo no mesmo aparelho) e "Seu mentor (só você vê)".
 - Tela de jogo: tabuleiro grande ao centro; chip do adversário em cima e o seu embaixo (avatar e peças capturadas); termômetro de vantagem como uma barra fina vertical ao lado do tabuleiro; o Mentor como um cartão de conversa flutuante (uma mensagem por vez, com animação de digitação e os botões "Por quê?" e "Dica"); histórico de lances recolhível, em notação portuguesa (R, D, T, B, C; peão sem letra). Internamente, use a notação do chess.js (K, Q, R, B, N).
 - Mobile-first: no celular, o mentor vira um bottom sheet e as ações (Desfazer, Dica, Mentor, Menu) ficam numa barra ao alcance do polegar. Teste em 375 px de largura.
@@ -73,8 +75,8 @@ Conceito "Tabuleiro Vivo": o tabuleiro é o herói, a interface respira em volta
 - `npm run build` e `npm test` precisam passar antes de cada commit. Interface em PT-BR, código em inglês.
 
 ## Entrega
-- README em PT-BR: o que é, diferenciais, como rodar (npm install / npm run dev), como testar, licenças das dependências (inclusive Stockfish) e roadmap. Não escolha licença para o código do Xadrezverso nem crie arquivo LICENSE: isso a Urbiverso decide.
-- Workflow do GitHub Actions para o GitHub Pages (push no main + workflow_dispatch), com a base do Vite em '/apps.jogo-de-xadrez/'. No README, explique em passos simples como um administrador ativa o Pages no repositório (Settings → Pages → Source: GitHub Actions).
+- README em PT-BR: o que é, diferenciais, como rodar (npm install / npm run dev), como testar, licenças das dependências (inclusive Stockfish) e roadmap. Não escolha licença para o código deste jogo nem crie arquivo LICENSE: isso eu decido.
+- Workflow do GitHub Actions para o GitHub Pages (push no main + workflow_dispatch), com a base do Vite em '/do-peao-ao-rei/'. No README, explique em passos simples como um administrador ativa o Pages no repositório (Settings → Pages → Source: GitHub Actions).
 
 ## Etapas (commit local ao fim de cada uma, mensagens em PT-BR)
 1. Docs (especificação + CLAUDE.md), scaffold, tokens de design e tabuleiro jogável para 2 jogadores com chess.js.

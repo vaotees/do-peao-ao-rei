@@ -1,8 +1,8 @@
 {
-  "name": "xadrezverso",
+  "name": "do-peao-ao-rei",
   "private": true,
   "version": "0.1.0",
-  "description": "Xadrezverso — jogo de xadrez web que ensina enquanto você joga.",
+  "description": "Do Peão ao Rei — jogo de xadrez para a web que ensina enquanto você joga.",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

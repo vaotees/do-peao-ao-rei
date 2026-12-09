@@ -4,7 +4,7 @@ import type { PieceGlyphProps } from './types'
 import './PieceGlyph.css'
 
 /**
- * One chess piece of the Xadrezverso set as an inline SVG (geometry in pieceShapes.ts).
+ * One chess piece of the app's set as an inline SVG (geometry in pieceShapes.ts).
  * Colors come only from CSS (see PieceGlyph.css); the glyph is decorative unless `title` is set.
  */
 export const PieceGlyph = memo(function PieceGlyph({

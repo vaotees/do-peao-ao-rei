@@ -1,6 +1,6 @@
-# Publica o Xadrezverso no GitHub Pages a cada push no main (ou manualmente).
-# Endereço final: https://urbiverso.github.io/apps.jogo-de-xadrez/
-# Antes da primeira vez, um administrador precisa ativar o Pages:
+# Publica Do Peão ao Rei no GitHub Pages a cada push no main (ou manualmente).
+# Endereço final: https://vaotees.github.io/do-peao-ao-rei/
+# Antes da primeira vez, é preciso ativar o Pages no repositório:
 # Settings → Pages → Build and deployment → Source: GitHub Actions.
 name: Publicar no GitHub Pages
 
@@ -39,7 +39,7 @@ jobs:
       - name: Rodar os testes
         run: npm test
 
-      - name: Gerar o site (base /apps.jogo-de-xadrez/)
+      - name: Gerar o site (base /do-peao-ao-rei/)
         run: npm run build
 
       - name: Configurar o Pages
